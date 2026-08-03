@@ -1,0 +1,30 @@
+﻿using Engine.Render.Frame.FrameCommandCollectors;
+using Infrastructure.Render.DirectX11.Graph.Passes;
+
+namespace Framework.Render.Extensions
+{
+    public static class RenderExtensions
+    {
+        public static RenderManagerBuilder UseDefaultCollectors(this RenderManagerBuilder builder)
+        {
+            return builder
+                .AddCollector(new GeometryCollector())
+                .AddCollector(new PointLightCollector())
+                .AddCollector(new SpotLightCollector())
+                .AddCollector(new AmbientLightCollector())
+                .AddCollector(new DirectionalLightCollector())
+                .AddCollector(new DebugCollector());
+        }
+
+        public static RenderManagerBuilder UseDefaultRenderGraph(this RenderManagerBuilder builder)
+        {
+            return builder
+                .AddPass(new GeometryGraphPass())
+                .AddPass(new AmbientLightGraphPass())
+                .AddPass(new PointLightGraphPass())
+                .AddPass(new DirectionalLightGraphPass())
+                .AddPass(new SpotLightGraphPass())
+                .AddPass(new DebugGraphPass());
+        }
+    }
+}

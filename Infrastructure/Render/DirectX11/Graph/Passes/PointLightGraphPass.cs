@@ -1,0 +1,105 @@
+﻿using Core.Render.Frame;
+using Core.Render.Graph;
+using Core.Render.States;
+using Core.Resources.Data.Lights;
+using Engine.Render.Graph;
+using Math.Matrix;
+using Math.Vectors;
+using System.Runtime.InteropServices;
+
+namespace Infrastructure.Render.DirectX11.Graph.Passes
+{
+    public class PointLightGraphPass : IGraphPass
+    {
+        [StructLayout(LayoutKind.Sequential, Pack = 16)]
+        public struct PointLightConstants
+        {
+            public Matrix4x4 InverseViewProjection;
+            public Vector3 CameraPosition;
+            public float LightIntensity;
+            public Vector3 LightPosition;
+            public float LightRange;
+            public Vector3 LightColor;
+            public float Padding;
+        }
+
+        public string Name => "PointLight";
+
+        private TextureHandle albedoHandle;
+        private TextureHandle normalHandle;
+        private TextureHandle pbrHandle;
+        private TextureHandle depthHandle;
+        private TextureHandle mainTargetHandle;
+
+        public void Setup(IGraphBuilder builder)
+        {
+            albedoHandle = builder.Read(builder.CreateTransientTarget(RenderGraphResources.GBufferAlbedo, default));
+            normalHandle = builder.Read(builder.CreateTransientTarget(RenderGraphResources.GBufferNormal, default));
+            pbrHandle = builder.Read(builder.CreateTransientTarget(RenderGraphResources.GBufferPBR, default));
+            depthHandle = builder.Read(builder.ImportExternalTarget(RenderGraphResources.DepthTarget, null));
+
+            mainTargetHandle = builder.Write(builder.ImportExternalTarget(RenderGraphResources.MainTarget, null));
+        }
+
+        public void Execute(GraphContext context, FrameStorage frameStorage)
+        {
+            var lightCommands = frameStorage.PointLightCommands;
+            if (lightCommands.Count == 0)
+                return;
+
+            var renderer = context.Renderer;
+
+            var albedoTex = context.GetTexture(albedoHandle);
+            var normalTex = context.GetTexture(normalHandle);
+            var pbrTex = context.GetTexture(pbrHandle);
+            var depthTex = context.GetTexture(depthHandle);
+            var mainTarget = context.GetTarget(mainTargetHandle);
+
+            renderer.SetRasterizerState(DefaultState.CullNone);
+            renderer.SetDepthStencilState(DefaultState.DisabledDepth);
+            renderer.SetBlendState(DefaultState.AdditiveBlend);
+
+            renderer.SetRenderTarget(mainTarget, null);
+            renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
+
+            var camera = renderer.FrameContext.ActiveCamera;
+            var inverseVP = camera.ViewProjectionMatrix.Inverse();
+            var cameraPos = camera.WorldPosition;
+
+            foreach (var command in lightCommands)
+            {
+                if (command.Material?.ShaderProgram == null || command.VertexBuffer == null)
+                    continue;
+
+                var shader = command.Material.ShaderProgram;
+
+                shader.ResetBufferWriter();
+                shader.SetConstants(GetPointLightConstants(inverseVP, cameraPos, command.Light));
+
+                shader.SetTexture("GBufferAlbedo", albedoTex);
+                shader.SetTexture("GBufferNormal", normalTex);
+                shader.SetTexture("GBufferPBR", pbrTex);
+                shader.SetTexture("DepthBuffer", depthTex);
+
+                renderer.Draw(command.VertexBuffer, shader, command.Material);
+            }
+
+            renderer.ResetRasterizerState();
+            renderer.ResetDepthStencilState();
+            renderer.ResetBlendState();
+        }
+
+        private static PointLightConstants GetPointLightConstants(Matrix4x4 inverseViewProjection, Vector3 cameraPosition, PointLightData data)
+        {
+            return new PointLightConstants
+            {
+                InverseViewProjection = inverseViewProjection,
+                CameraPosition = cameraPosition,
+                LightPosition = data.Position,
+                LightIntensity = data.Intensity,
+                LightColor = data.Color.ToVector3(),
+                LightRange = data.Range
+            };
+        }
+    }
+}

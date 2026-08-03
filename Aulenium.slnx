@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="App/App.csproj" Id="60f0efc8-4a15-4d15-bd8f-79079ba0d599" />
+  <Project Path="Core/Core.csproj" />
+  <Project Path="Engine/Engine.csproj" Id="7816768b-c4f0-4423-b358-6b38bba5eca8" />
+  <Project Path="Framework/Framework.csproj" Id="2cdb8ad3-a7bf-4db4-995e-882d5cdc0a2d" />
+  <Project Path="Infrastructure/Infrastructure.csproj" />
+  <Project Path="Math/Math.csproj" Id="0bb988d6-a475-4937-b507-17636e266203" />
+</Solution>

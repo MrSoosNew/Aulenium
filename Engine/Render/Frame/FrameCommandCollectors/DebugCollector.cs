@@ -1,0 +1,49 @@
+﻿using Core.ECS.Components.Types;
+using Core.ECS.Entities;
+using Core.Render.Data;
+using Core.Render.Frame;
+using Core.Resources;
+using Core.Resources.Data.Materials;
+
+namespace Engine.Render.Frame.FrameCommandCollectors
+{
+    public class DebugCollector : IFrameCommandCollector
+    {
+        private const string DefaultMaterialKey = "debug_material.json";
+
+        public void Collect(
+            IEntityDatabase database,
+            IDataService renderDataService,
+            IResourceService resourceService,
+            FrameStorage frameStorage)
+        {
+            var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
+            if (fullscreenBuffer == null) return;
+
+            foreach (var (id, debug) in database.Query<Debug>())
+            {
+                string materialKey = debug.MaterialKey;
+
+                if (!resourceService.TryGetResource<Material>(materialKey, out _))
+                {
+                    materialKey = DefaultMaterialKey;
+                    ref var newDebug = ref database.GetComponent<Debug>(id);
+                    newDebug.MaterialKey = materialKey;
+                }
+
+                var renderMaterial = renderDataService.GetMaterial(materialKey);
+
+                float nearPlane = 0.1f;
+                float farPlane = 100;
+
+                foreach (var (_, _, camera, _) in database.Query<ActiveCamera, Camera, CameraState>())
+                {
+                    nearPlane = camera.NearPlane;
+                    farPlane = camera.FarPlane;
+                }
+
+                frameStorage.DebugCommands.Add(new DebugCommand(fullscreenBuffer, renderMaterial, nearPlane, farPlane, debug.Mode));
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+﻿{
+    "VertexShaderKey": "basic_vs.hlsl",
+    "PixelShaderKey": "basic_ps.hlsl",
+    "AlbedoTextureKey": null,
+    "NormalMapKey": null,
+    "AlbedoColor": {
+        "R": 1.0,
+        "G": 1.0,
+        "B": 1.0,
+        "A": 1.0
+    },
+    "Metallic": 0.5,
+    "Roughness": 0.5,
+    "Emission": 0.0
+}
