@@ -6,7 +6,6 @@ using Core.Resources;
 using Engine.Events;
 using Engine.Render;
 using Engine.Render.Data;
-using Engine.Render.Data.Textures;
 using Engine.Render.Graph;
 
 namespace Framework.Render
@@ -56,8 +55,7 @@ namespace Framework.Render
                     options.ShaderCachePath
                 );
 
-                var targetPool = new RenderTargetPool(renderer.TextureFactory);
-                renderGraph = new RenderGraph(renderer, targetPool);
+                renderGraph = new RenderGraph(renderer, renderer.TextureFactory);
 
                 foreach (var pass in passes)
                     renderGraph.AddPass(pass);

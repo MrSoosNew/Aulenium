@@ -1,4 +1,5 @@
 ﻿using Core.Resources.Data.Textures;
+using Math.Utilities;
 using Vortice.DXGI;
 
 namespace Infrastructure.Render.DirectX11.Adapters
@@ -37,6 +38,23 @@ namespace Infrastructure.Render.DirectX11.Adapters
                 TextureFormat.Depth24Stencil8 => Format.R24_UNorm_X8_Typeless,
                 TextureFormat.Depth32Float => Format.R32_Float,
                 _ => Format.R8G8B8A8_UNorm
+            };
+        }
+
+        public static uint CalculateRowPitch(TextureFormat format, int width)
+        {
+            return format switch
+            {
+                TextureFormat.R8 => (uint)width * 1,
+
+                TextureFormat.Rgba32 or
+                TextureFormat.Bgra32 or
+                TextureFormat.Depth24Stencil8 or
+                TextureFormat.Depth32Float => (uint)width * 4,
+                TextureFormat.Rgba16_Float => (uint)width * 8,
+                TextureFormat.BC7 => (uint)MathUtils.Max(1, (width + 3) / 4) * 16,
+
+                _ => (uint)width * 4
             };
         }
     }

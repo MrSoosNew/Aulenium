@@ -11,8 +11,7 @@ namespace Core.Render.Data
         public IMesh GetRenderMesh(string meshKey);
         public ITexture GetTexture(string textureKey);
         public IMaterial GetMaterial(string materialKey);
-        public IShader GetShader(string shaderKey);
-        public IShaderProgram GetShaderProgram(string programKey, string vertexShaderKey, string pixelShaderKey);
+        public IShaderProgram GetShaderProgram(string programKey);
         public IBuffer GetFullscreenTriangleBuffer();
     }
 }

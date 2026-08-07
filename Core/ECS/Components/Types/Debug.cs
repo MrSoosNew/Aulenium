@@ -1,5 +1,4 @@
-﻿using Core.ECS.Components;
-using Core.Render.Frame;
+﻿using Core.Render.Frame;
 
 namespace Core.ECS.Components.Types
 {
@@ -7,18 +6,11 @@ namespace Core.ECS.Components.Types
     {
         public string MaterialKey;
         public DebugMode Mode;
-        public RenderQueue Queue;
 
-        public Debug(string materialKey, DebugMode mode, RenderQueue queue)
+        public Debug(string materialKey, DebugMode mode)
         {
             MaterialKey = materialKey;
             Mode = mode;
-            Queue = queue;
-        }
-
-        public static Debug Default()
-        {
-            return new Debug("default", DebugMode.Depth, RenderQueue.Overlay);
         }
     }
 }

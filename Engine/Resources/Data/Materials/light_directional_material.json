@@ -1,7 +1,6 @@
 ﻿{
-    "VertexShaderKey": "light_vs.hlsl",
-    "PixelShaderKey": "light_directional_ps.hlsl",
-    "AlbedoTextureKey": "default.jpg",
+    "ShaderProgramKey": "light_directional.json",
+    "AlbedoTextureKey": "default.json",
     "NormalMapKey": null,
     "AlbedoColor": {
         "R": 1.0,

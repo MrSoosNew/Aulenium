@@ -1,25 +1,22 @@
 ﻿using Core.Resources.Data.Textures;
 using Core.Resources.Loaders;
+using Infrastructure.Resources.Adapters;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace Infrastructure.Resources.Loaders
 {
     public class ImageSharpLoader : IImageLoader
     {
-        public TextureData LoadImage(string path)
+        public TextureData LoadImage(string path, TextureFormat targetFormat)
         {
-            using var image = Image.Load<Rgba32>(path);
-
-            var pixelData = new byte[image.Width * image.Height * 4];
-            image.CopyPixelDataTo(pixelData);
+            using var image = Image.Load(path);
+            byte[] pixels = ImageSharpAdapter.ConvertToEngineFormat(image, targetFormat);
 
             return new TextureData
             {
-                Pixels = pixelData,
+                Pixels = pixels,
                 Width = image.Width,
-                Height = image.Height,
-                Format = TextureFormat.Rgba32
+                Height = image.Height
             };
         }
     }

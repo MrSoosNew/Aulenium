@@ -1,18 +1,15 @@
 ﻿using Core.Render;
 using Core.Render.Data.Buffers;
 using Core.Render.Data.Materials;
+using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
-using Core.Render.Factories;
 using Core.Render.Frame;
 using Core.Render.States;
-using Core.Resources.Factories;
 using Engine.Events;
-using Infrastructure.Render.DirectX11.Data.Shaders;
+using Infrastructure.Render.DirectX11.Data;
 using Infrastructure.Render.DirectX11.Data.Textures;
 using Infrastructure.Render.DirectX11.Devices;
-using Infrastructure.Render.DirectX11.Factories;
-using Infrastructure.Render.DirectX11.Pipelines;
 using Infrastructure.Render.DirectX11.States;
 using Math.Color;
 
@@ -22,20 +19,20 @@ namespace Infrastructure.Render.DirectX11
     {
         private D3D11Device device;
         private D3D11StateService stateService;
-        private D3D11TargetService renderTargetService;
+        private D3D11TextureService renderTargetService;
         private D3D11DrawBinderService pipelineBinder;
         private FrameContext frameContext;
 
         private IBufferFactory bufferFactory;
         private ITextureFactory textureFactory;
         private IMaterialFactory materialFactory;
-        private IShaderFactory shaderFactory;
+        private IShaderProgramFactory shaderFactory;
         private IMeshFactory meshFactory;
 
         public IBufferFactory BufferFactory => bufferFactory;
         public ITextureFactory TextureFactory => textureFactory;
         public IMaterialFactory MaterialFactory => materialFactory;
-        public IShaderFactory ShaderFactory => shaderFactory;
+        public IShaderProgramFactory ShaderFactory => shaderFactory;
         public IMeshFactory MeshFactory => meshFactory;
         public FrameContext FrameContext => frameContext;
 
@@ -61,7 +58,7 @@ namespace Infrastructure.Render.DirectX11
                 frameContext = new FrameContext();
 
                 stateService = new D3D11StateService(device.Context, new D3D11StateFactory(device.Device));
-                renderTargetService = new D3D11TargetService(device.Context);
+                renderTargetService = new D3D11TextureService(device.Context);
                 pipelineBinder = new D3D11DrawBinderService(device.Context, bufferFactory);
 
                 UpdateContextTargets();
@@ -85,19 +82,19 @@ namespace Infrastructure.Render.DirectX11
             device.SwapChain.Present(VSync, Vortice.DXGI.PresentFlags.None);
         }
 
-        public void SetRenderTarget(ITarget target)
+        public void SetRenderTarget(ITexture target)
         {
             SetRenderTarget(target, device.DepthTarget);
         }
 
-        public void SetRenderTarget(ITarget target, ITarget depthTarget = null)
+        public void SetRenderTarget(ITexture target, ITexture depthTarget = null)
         {
             var effectiveTarget = target ?? device.MainTarget;
             renderTargetService.SetRenderTarget(effectiveTarget, depthTarget);
             frameContext.MainTarget = renderTargetService.CurrentTarget;
         }
 
-        public void SetRenderTargets(ITarget[] colorTargets, ITarget depthTarget)
+        public void SetRenderTargets(ITexture[] colorTargets, ITexture depthTarget)
         {
             renderTargetService.SetRenderTargets(colorTargets, depthTarget);
         }
@@ -107,17 +104,17 @@ namespace Infrastructure.Render.DirectX11
             renderTargetService.SetViewport(x, y, width, height);
         }
 
-        public void ClearRenderTarget(ITarget target, ColorHDR color)
+        public void ClearRenderTarget(ITexture target, ColorHDR color)
         {
             renderTargetService.ClearRenderTarget(target ?? device.MainTarget, color);
         }
 
-        public void ClearRenderTargets(ITarget[] targets, ColorHDR color)
+        public void ClearRenderTargets(ITexture[] targets, ColorHDR color)
         {
             renderTargetService.ClearRenderTargets(targets, color);
         }
 
-        public void ClearDepthBuffer(ITarget depthTarget, float depth = 1.0f)
+        public void ClearDepthBuffer(ITexture depthTarget, float depth = 1.0f)
         {
             renderTargetService.ClearDepthBuffer(depthTarget, depth);
         }

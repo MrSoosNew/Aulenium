@@ -4,8 +4,8 @@ namespace Core.Render.Graph
 {
     public interface IGraphBuilder
     {
-        public TextureHandle ImportExternalTarget(string name, ITarget externalTarget);
-        public TextureHandle CreateTransientTarget(string name, TargetDescription description);
+        public TextureHandle ImportExternalTexture(string name, ITexture externalTarget);
+        public TextureHandle CreateTransientTexture(string name, in TextureDescription description);
         public TextureHandle Read(TextureHandle handle);
         public TextureHandle Write(TextureHandle handle);
     }

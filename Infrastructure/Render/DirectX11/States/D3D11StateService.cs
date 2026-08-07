@@ -1,5 +1,4 @@
-﻿using Core.Render.Factories;
-using Core.Render.States;
+﻿using Core.Render.States;
 using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.States

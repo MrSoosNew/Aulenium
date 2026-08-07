@@ -4,13 +4,11 @@ using Core.Render.Data.Materials;
 using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
-using Core.Render.Factories;
 using Core.Resources;
 using Core.Resources.Data.Geometries;
 using Core.Resources.Data.Materials;
 using Core.Resources.Data.Shaders;
 using Core.Resources.Data.Textures;
-using Core.Resources.Factories;
 using Math.Color;
 
 namespace Engine.Render.Data
@@ -21,7 +19,7 @@ namespace Engine.Render.Data
         private readonly IBufferFactory bufferFactory;
         private readonly ITextureFactory textureFactory;
         private readonly IMaterialFactory materialFactory;
-        private readonly IShaderFactory shaderFactory;
+        private readonly IShaderProgramFactory shaderFactory;
         private readonly IMeshFactory meshFactory;
         private readonly string cacheDirectory;
 
@@ -31,7 +29,6 @@ namespace Engine.Render.Data
 
         private readonly Dictionary<string, ITexture> textures = new();
         private readonly Dictionary<string, IMaterial> materials = new();
-        private readonly Dictionary<string, IShader> shaders = new();
         private readonly Dictionary<string, IMesh> meshes = new();
         private readonly Dictionary<string, IShaderProgram> shaderPrograms = new();
 
@@ -40,7 +37,7 @@ namespace Engine.Render.Data
             IBufferFactory bufferFactory,
             ITextureFactory textureFactory,
             IMaterialFactory materialFactory,
-            IShaderFactory shaderFactory,
+            IShaderProgramFactory shaderFactory,
             IMeshFactory meshFactory,
             string cacheDirectory)
         {
@@ -48,8 +45,8 @@ namespace Engine.Render.Data
             this.bufferFactory = bufferFactory;
             this.textureFactory = textureFactory;
             this.materialFactory = materialFactory;
-            this.shaderFactory = shaderFactory;
             this.meshFactory = meshFactory;
+            this.shaderFactory = shaderFactory;
             this.cacheDirectory = cacheDirectory;
         }
 
@@ -75,36 +72,32 @@ namespace Engine.Render.Data
         {
             if (!textures.TryGetValue(textureKey, out var texture))
             {
-                var textureResource = resourceService.GetResource<Texture>(textureKey);
-                texture = textureFactory.CreateTexture(textureResource.Data);
+                var resource = resourceService.GetResource<Texture>(textureKey);
+
+                var desc = new TextureDescription(
+                    Width: resource.Data.Width,
+                    Height: resource.Data.Height,
+                    Format: resource.MetaData.Format,
+                    Dimension: resource.MetaData.Dimension,
+                    BindFlags: TextureBindFlags.ShaderResource,
+                    MipLevels: resource.MetaData.MipLevels
+                );
+
+                texture = textureFactory.CreateTexture(desc, resource.Data.Pixels);
                 textures[textureKey] = texture;
             }
 
             return texture;
         }
 
-        public IShader GetShader(string shaderKey)
+        public IShaderProgram GetShaderProgram(string shaderProgramKey)
         {
-            if (!shaders.TryGetValue(shaderKey, out var renderShader))
+            if (!shaderPrograms.TryGetValue(shaderProgramKey, out var program))
             {
-                var shader = resourceService.GetResource<Shader>(shaderKey);
-                var cachePath = Path.Combine(cacheDirectory, shaderKey + ".cso");
-                renderShader = shaderFactory.CreateShader(shader, cachePath);
-                shaders[shaderKey] = renderShader;
-            }
+                var programResource = resourceService.GetResource<ShaderProgram>(shaderProgramKey);
 
-            return renderShader;
-        }
-
-        public IShaderProgram GetShaderProgram(string programKey, string vertexShaderKey, string pixelShaderKey)
-        {
-            if (!shaderPrograms.TryGetValue(programKey, out var program))
-            {
-                var vs = GetShader(vertexShaderKey);
-                var ps = GetShader(pixelShaderKey);
-
-                program = shaderFactory.CreateShaderProgram(vs, ps, 256);
-                shaderPrograms[programKey] = program;
+                program = shaderFactory.CreateShaderProgram(programResource, cacheDirectory);
+                shaderPrograms[shaderProgramKey] = program;
             }
 
             return program;
@@ -125,8 +118,7 @@ namespace Engine.Render.Data
                     ? GetTexture(data.NormalMapKey)
                     : GetDefaultNormalTexture();
 
-                var programKey = $"{materialKey}_program";
-                var shaderProgram = GetShaderProgram(programKey, data.VertexShaderKey, data.PixelShaderKey);
+                var shaderProgram = GetShaderProgram(data.ShaderProgramKey);
 
                 material = materialFactory.CreateRenderMaterial(data, shaderProgram, albedo, normal);
                 materials[materialKey] = material;
@@ -145,7 +137,6 @@ namespace Engine.Render.Data
         public void Dispose()
         {
             foreach (var texture in textures.Values) texture.Dispose();
-            foreach (var shader in shaders.Values) shader.Dispose();
             foreach (var program in shaderPrograms.Values) program.Dispose();
             foreach (var material in materials.Values) material.Dispose();
             foreach (var mesh in meshes.Values) mesh.Dispose();
@@ -158,7 +149,6 @@ namespace Engine.Render.Data
             meshes.Clear();
             textures.Clear();
             materials.Clear();
-            shaders.Clear();
             shaderPrograms.Clear();
         }
 

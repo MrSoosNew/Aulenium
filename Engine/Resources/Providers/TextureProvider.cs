@@ -7,12 +7,17 @@ namespace Engine.Resources.Providers
 {
     public class TextureProvider : IResourceProvider<Texture>
     {
+        private readonly IJsonLoader jsonLoader;
         private readonly IImageLoader imageLoader;
         private readonly string basePath;
         private readonly Dictionary<string, Texture> cache = new();
 
-        public TextureProvider(IImageLoader imageLoader, string basePath)
+        public TextureProvider(
+            IJsonLoader jsonLoader,
+            IImageLoader imageLoader,
+            string basePath)
         {
+            this.jsonLoader = jsonLoader;
             this.imageLoader = imageLoader;
             this.basePath = basePath;
         }
@@ -28,70 +33,45 @@ namespace Engine.Resources.Providers
                 return cached;
             }
 
-            var path = Path.Combine(basePath, key);
-            var imageData = imageLoader.LoadImage(path);
+            var jsonPath = Path.Combine(basePath, key);
+            var metaData = jsonLoader.LoadText<TextureMetaData>(jsonPath);
+
+            var sourcePath = Path.Combine(basePath, metaData.Source);
+            var textureData = imageLoader.LoadImage(sourcePath, metaData.Format);
 
             var texture = new Texture
             {
                 Key = key,
-                Data = imageData
+                MetaData = metaData,
+                Data = textureData
             };
 
             cache[key] = texture;
 
-            SystemEventService.Instance.Message($"Ресурс '{key}' загружен с устройства", EventCategory.Resources, "TextureProvider.LoadResource");
-
+            SystemEventService.Instance.Message($"Ресурс '{key}' загружен с диска", EventCategory.Resources, "TextureProvider.LoadResource");
             return texture;
         }
 
         public bool TryLoadResource(string key, out Texture resource)
         {
             resource = null;
+            if (string.IsNullOrEmpty(key)) return false;
+            if (cache.TryGetValue(key, out resource)) return true;
 
-            if (string.IsNullOrEmpty(key))
-                return false;
-
-            bool isCached = cache.TryGetValue(key, out resource);
-
-            if (isCached) return true;
-            else
+            try
             {
-                try
-                {
-                    resource = LoadResource(key);
-                }
-                catch (Exception)
-                {
-                    resource = null;
-
-                    return false;
-                }
+                resource = LoadResource(key);
+                return true;
             }
-
-            return true;
+            catch
+            {
+                return false;
+            }
         }
 
-        public void AddResource(string key, Texture data)
-        {
-            if (HasResource(key))
-                throw new InvalidOperationException($"Ресурс '{key}' уже зарегистрирован");
-
-            cache.Add(key, data);
-        }
-
-        public void UnloadResource(string key)
-        {
-            cache.Remove(key);
-        }
-
-        public bool HasResource(string key)
-        {
-            return cache.ContainsKey(key);
-        }
-
-        public void UnloadResources()
-        {
-            cache.Clear();
-        }
+        public void AddResource(string key, Texture data) => cache.TryAdd(key, data);
+        public void UnloadResource(string key) => cache.Remove(key);
+        public bool HasResource(string key) => cache.ContainsKey(key);
+        public void UnloadResources() => cache.Clear();
     }
 }

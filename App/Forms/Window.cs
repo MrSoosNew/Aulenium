@@ -39,7 +39,7 @@ namespace App
                 Height = 720;
                 StartPosition = FormStartPosition.CenterScreen;
 
-                KeyPreview = true; // Важно для перехвата клавиш
+                KeyPreview = true;
 
                 richTextBox_log.Clear();
                 richTextBox_stats.Clear();
@@ -51,28 +51,7 @@ namespace App
             }
             catch (Exception ex)
             {
-                SystemEventService.Instance.Critical($"Необработанное исключение: {ex.Message}", EventCategory.General, "Window.Initialize");
-            }
-        }
-
-        public void SetMode(AppMode mode)
-        {
-            if (currentMode == mode) return;
-            currentMode = mode;
-
-            if (currentMode == AppMode.Gameplay)
-            {
-                Cursor.Hide();
-                int centerX = ClientSize.Width / 2;
-                int centerY = ClientSize.Height / 2;
-                Cursor.Position = PointToScreen(new Point(centerX, centerY));
-
-                SystemEventService.Instance.Message("Режим: Gameplay (курсор заблокирован)", EventCategory.Input, "Window.SetMode");
-            }
-            else
-            {
-                Cursor.Show();
-                SystemEventService.Instance.Message("Режим: Editor (курсор свободен)", EventCategory.Input, "Window.SetMode");
+                HandleFatalException("Window.Initialize", ex);
             }
         }
 
@@ -96,14 +75,88 @@ namespace App
             }
             catch (Exception ex)
             {
-                SystemEventService.Instance.Critical($"Необработанное исключение: {ex.Message}", EventCategory.General, "Window.OnLoad");
+                HandleFatalException("Window.OnLoad", ex);
+            }
+        }
+
+        private void OnSystemEventServiceEvent(SystemEvent systemEvent)
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+
+            if (InvokeRequired)
+                BeginInvoke(new Action(() => ProcessSystemEventUI(systemEvent)));
+            else
+                ProcessSystemEventUI(systemEvent);
+        }
+
+        private void ProcessSystemEventUI(SystemEvent systemEvent)
+        {
+            AppendLogEvent(systemEvent);
+
+            if (systemEvent.Severity == EventSeverity.Critical && !isErrorShowing)
+            {
+                isErrorShowing = true;
+
+                try { game?.Stop(); } catch { }
+
+                ShowErrorWindowSafe();
+            }
+        }
+
+        private void ShowErrorWindowSafe()
+        {
+            if (errorWindow == null || errorWindow.IsDisposed)
+                errorWindow = new Error();
+
+            SystemEventService.Instance.ProcessQueue();
+            var criticalEvents = SystemEventService.Instance.GetEventsBySeverity(EventSeverity.Critical);
+
+            foreach (var criticalEvent in criticalEvents)
+                errorWindow.AddErrorData(criticalEvent);
+
+            errorWindow.FormClosed -= ErrorWindow_FormClosed;
+            errorWindow.FormClosed += ErrorWindow_FormClosed;
+
+            errorWindow.Show(this);
+            errorWindow.BringToFront();
+            errorWindow.Activate();
+        }
+
+        private static void HandleFatalException(string source, Exception ex)
+        {
+            string detailedMessage = $"[CRASH in {source}]\n{ex.GetType().Name}: {ex.Message}\n\nStack Trace:\n{ex.StackTrace}";
+
+            if (ex.InnerException != null)
+                detailedMessage += $"\n\nInner Exception:\n{ex.InnerException.Message}";
+
+            SystemEventService.Instance.Critical(detailedMessage, EventCategory.General, source);
+        }
+
+
+        private void SetMode(AppMode mode)
+        {
+            if (currentMode == mode) return;
+            currentMode = mode;
+
+            if (currentMode == AppMode.Gameplay)
+            {
+                Cursor.Hide();
+                int centerX = ClientSize.Width / 2;
+                int centerY = ClientSize.Height / 2;
+                Cursor.Position = PointToScreen(new Point(centerX, centerY));
+
+                SystemEventService.Instance.Message("Режим: Gameplay (курсор заблокирован)", EventCategory.Input, "Window.SetMode");
+            }
+            else
+            {
+                Cursor.Show();
+                SystemEventService.Instance.Message("Режим: Editor (курсор свободен)", EventCategory.Input, "Window.SetMode");
             }
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
-
             if (game == null) return;
 
             if (e.KeyCode == Keys.Escape)
@@ -126,7 +179,6 @@ namespace App
         protected override void OnKeyUp(KeyEventArgs e)
         {
             base.OnKeyUp(e);
-
             if (game == null || currentMode == AppMode.Editor) return;
 
             var engineKey = MapKey(e.KeyCode);
@@ -140,7 +192,6 @@ namespace App
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-
             if (game == null || currentMode != AppMode.Gameplay) return;
 
             int centerX = ClientSize.Width / 2;
@@ -154,7 +205,6 @@ namespace App
             if (dx != 0 || dy != 0)
             {
                 game.HandleMouseMove(dx, dy);
-
                 Cursor.Position = PointToScreen(new Point(centerX, centerY));
             }
         }
@@ -162,7 +212,6 @@ namespace App
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-
             if (game == null || currentMode != AppMode.Gameplay) return;
 
             var delta = e.Delta / 120f;
@@ -172,33 +221,26 @@ namespace App
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-
             if (game == null || currentMode != AppMode.Gameplay) return;
 
             var engineKey = MapMouseButton(e.Button);
             if (engineKey.HasValue)
-            {
                 game.HandleKeyDown(engineKey.Value);
-            }
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-
             if (game == null || currentMode != AppMode.Gameplay) return;
 
             var engineKey = MapMouseButton(e.Button);
             if (engineKey.HasValue)
-            {
                 game.HandleKeyUp(engineKey.Value);
-            }
         }
 
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-
             try
             {
                 game?.Resize(ClientSize.Width, ClientSize.Height);
@@ -212,7 +254,7 @@ namespace App
             }
             catch (Exception ex)
             {
-                SystemEventService.Instance.Critical($"Необработанное исключение: {ex.Message}", EventCategory.General, "Window.OnResize");
+                HandleFatalException("Window.OnResize", ex);
             }
         }
 
@@ -220,17 +262,19 @@ namespace App
         {
             try
             {
-                statsTimer.Stop();
-                statsTimer.Dispose();
+                statsTimer?.Stop();
+                statsTimer?.Dispose();
 
-                game.Stop();
-                game.Dispose();
+                SystemEventService.Instance.OnEvent -= OnSystemEventServiceEvent;
+
+                game?.Stop();
+                game?.Dispose();
 
                 Cursor.Show();
             }
             catch (Exception ex)
             {
-                SystemEventService.Instance.Critical($"Необработанное исключение: {ex.Message}", EventCategory.General, "Window.OnFormClosing");
+                HandleFatalException("Window.OnFormClosing", ex);
             }
 
             base.OnFormClosing(e);
@@ -265,35 +309,12 @@ namespace App
 
         private void UpdateStats()
         {
-            if (game == null) return;
+            if (game == null || game.Statistics == null) return;
             var stats = game.Statistics.GetStatistics();
 
             richTextBox_stats.Text = $"FPS: {stats.FPS:F1} | Frame: {stats.FrameTimeMs:F2}ms \n" +
                                      $"Avg: {stats.AverageFrameTimeMs:F2}ms \n" +
                                      $"Min: {stats.MinFrameTimeMs:F2}ms | Max: {stats.MaxFrameTimeMs:F2}ms";
-        }
-
-        private void OnSystemEventServiceEvent(SystemEvent systemEvent)
-        {
-            if (this.InvokeRequired)
-            {
-                this.Invoke(new Action(() => AppendLogEvent(systemEvent)));
-            }
-            else
-            {
-                AppendLogEvent(systemEvent);
-            }
-
-            if (systemEvent.Severity == EventSeverity.Critical && !isErrorShowing)
-            {
-                isErrorShowing = true;
-                PrepareErrorWindow();
-
-                if (this.InvokeRequired)
-                    this.Invoke(new Action(() => ShowErrorWindow()));
-                else
-                    ShowErrorWindow();
-            }
         }
 
         private void AppendLogEvent(SystemEvent systemEvent) => AppendLog(systemEvent.ToString(), systemEvent.Severity, systemEvent.Category);
@@ -330,36 +351,14 @@ namespace App
             };
         }
 
-        private void PrepareErrorWindow()
-        {
-            if (errorWindow == null || errorWindow.IsDisposed)
-                errorWindow = new Error();
-
-            SystemEventService.Instance.ProcessQueue();
-            var criticalEvents = SystemEventService.Instance.GetEventsBySeverity(EventSeverity.Critical);
-
-            foreach (var criticalEvent in criticalEvents)
-                errorWindow.AddErrorData(criticalEvent);
-        }
-
-        private void ShowErrorWindow()
-        {
-            errorWindow.FormClosed -= ErrorWindow_FormClosed;
-            errorWindow.FormClosed += ErrorWindow_FormClosed;
-
-            errorWindow.Show(this);
-            errorWindow.BringToFront();
-            errorWindow.Activate();
-        }
-
         private void ErrorWindow_FormClosed(object sender, FormClosedEventArgs e)
         {
             isErrorShowing = false;
 
-            if (!this.IsDisposed)
+            if (!IsDisposed)
             {
-                this.Activate();
-                this.Close();
+                Activate();
+                Close();
             }
         }
     }

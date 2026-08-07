@@ -8,7 +8,7 @@ namespace Core.Render.Graph
         public void AddPass(IGraphPass pass);
         public void RemovePass(string passName);
         public void Execute(FrameStorage frameStorage);
-        public TextureHandle GetOrCreateTransientTarget(string name, TargetDescription description);
-        public TextureHandle GetOrImportExternalTarget(string name, ITarget externalTarget);
+        public TextureHandle GetOrCreateTransientTexture(string name, in TextureDescription description);
+        public TextureHandle GetOrImportExternalTexture(string name, ITexture externalTarget);
     }
 }

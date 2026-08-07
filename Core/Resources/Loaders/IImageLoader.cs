@@ -4,6 +4,6 @@ namespace Core.Resources.Loaders
 {
     public interface IImageLoader
     {
-        TextureData LoadImage(string path);
+        public TextureData LoadImage(string path, TextureFormat targetFormat);
     }
 }

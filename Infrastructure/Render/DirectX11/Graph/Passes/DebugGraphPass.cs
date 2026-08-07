@@ -1,9 +1,9 @@
-﻿using Core.Render.Frame;
+﻿using System.Runtime.InteropServices;
+using Core.Render.Frame;
 using Core.Render.Graph;
 using Core.Render.States;
 using Engine.Events;
 using Engine.Render.Graph;
-using System.Runtime.InteropServices;
 
 namespace Infrastructure.Render.DirectX11.Graph.Passes
 {
@@ -28,12 +28,12 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         public void Setup(IGraphBuilder builder)
         {
-            albedoHandle = builder.Read(builder.CreateTransientTarget(RenderGraphResources.GBufferAlbedo, default));
-            normalHandle = builder.Read(builder.CreateTransientTarget(RenderGraphResources.GBufferNormal, default));
-            pbrHandle = builder.Read(builder.CreateTransientTarget(RenderGraphResources.GBufferPBR, default));
-            depthHandle = builder.Read(builder.ImportExternalTarget(RenderGraphResources.DepthTarget, null));
+            albedoHandle = builder.Read(builder.CreateTransientTexture(RenderGraphResources.GBufferAlbedo, default));
+            normalHandle = builder.Read(builder.CreateTransientTexture(RenderGraphResources.GBufferNormal, default));
+            pbrHandle = builder.Read(builder.CreateTransientTexture(RenderGraphResources.GBufferPBR, default));
+            depthHandle = builder.Read(builder.ImportExternalTexture(RenderGraphResources.DepthTarget, default));
 
-            mainTargetHandle = builder.Write(builder.ImportExternalTarget(RenderGraphResources.MainTarget, null));
+            mainTargetHandle = builder.Write(builder.ImportExternalTexture(RenderGraphResources.MainTarget, default));
         }
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
@@ -48,7 +48,7 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             var normalTex = context.GetTexture(normalHandle);
             var pbrTex = context.GetTexture(pbrHandle);
             var depthTex = context.GetTexture(depthHandle);
-            var mainTarget = context.GetTarget(mainTargetHandle);
+            var mainTarget = context.GetTexture(mainTargetHandle);
 
             renderer.SetRasterizerState(DefaultState.CullNone);
             renderer.SetRenderTarget(mainTarget, null);

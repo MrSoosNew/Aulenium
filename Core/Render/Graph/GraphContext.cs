@@ -4,31 +4,22 @@ namespace Core.Render.Graph
 {
     public class GraphContext
     {
-        private readonly Dictionary<TextureHandle, ITarget> physicalTargets;
+        private readonly Dictionary<TextureHandle, ITexture> physicalTextures;
 
         public IRender Renderer { get; }
 
-        public GraphContext(IRender renderer, Dictionary<TextureHandle, ITarget> physicalTargets)
+        public GraphContext(IRender renderer, Dictionary<TextureHandle, ITexture> physicalTextures)
         {
             Renderer = renderer;
-            this.physicalTargets = physicalTargets;
-        }
-
-        public ITarget GetTarget(TextureHandle handle)
-        {
-            if (physicalTargets.TryGetValue(handle, out var target))
-                return target;
-
-            throw new KeyNotFoundException($"Ресурс с Handle {handle.Id} не найден в текущем кадре графа");
+            this.physicalTextures = physicalTextures;
         }
 
         public ITexture GetTexture(TextureHandle handle)
         {
-            var target = GetTarget(handle);
-            if (target is ITexture texture)
+            if (physicalTextures.TryGetValue(handle, out var texture))
                 return texture;
 
-            throw new InvalidCastException($"Target {handle.Id} не реализует IRenderTexture");
+            throw new KeyNotFoundException($"Ресурс с Handle {handle.Id} не найден в текущем кадре графа");
         }
     }
 }

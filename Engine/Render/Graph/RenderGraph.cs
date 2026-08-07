@@ -9,12 +9,12 @@ namespace Engine.Render.Graph
     public class RenderGraph : IRenderGraph
     {
         private readonly IRender renderer;
-        private readonly ITargetPool targetPool;
+        private readonly TexturePool texturePool;
         private readonly List<IGraphPass> passes = new();
 
         private readonly Dictionary<string, TextureHandle> namedResourceHandles = new();
-        private readonly Dictionary<TextureHandle, ITarget> physicalResources = new();
-        private readonly Dictionary<TextureHandle, TargetDescription> transientDescriptions = new();
+        private readonly Dictionary<TextureHandle, ITexture> physicalResources = new();
+        private readonly Dictionary<TextureHandle, TextureDescription> transientDescriptions = new();
         private readonly HashSet<TextureHandle> externalHandles = new();
 
         private readonly List<GraphNode> compiledNodes = new();
@@ -22,10 +22,10 @@ namespace Engine.Render.Graph
         private bool isDirty = true;
         private int nextHandleId = 0;
 
-        public RenderGraph(IRender renderer, ITargetPool targetPool)
+        public RenderGraph(IRender renderer, ITextureFactory textureFactory)
         {
             this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-            this.targetPool = targetPool ?? throw new ArgumentNullException(nameof(targetPool));
+            this.texturePool = new TexturePool(textureFactory);
         }
 
         public void AddPass(IGraphPass pass)
@@ -52,18 +52,47 @@ namespace Engine.Render.Graph
                 isDirty = false;
             }
 
-            BindExternalFrameTargets();
-            AllocateTransientTargets();
+            BindExternalFrameTextures();
+            AllocateTransientTextures();
 
             var context = new GraphContext(renderer, physicalResources);
 
             foreach (var node in compiledNodes)
                 node.Pass.Execute(context, frameStorage);
 
-            ReleaseTransientTargets();
+            ReleaseTransientTextures();
         }
 
-        private void BindExternalFrameTargets()
+        public TextureHandle GetOrImportExternalTexture(string name, ITexture externalTexture)
+        {
+            var handle = GetOrCreateTransientTexture(name, default);
+            if (externalTexture != null)
+            {
+                physicalResources[handle] = externalTexture;
+                externalHandles.Add(handle);
+            }
+
+            return handle;
+        }
+
+        public TextureHandle GetOrCreateTransientTexture(string name, in TextureDescription description)
+        {
+            if (namedResourceHandles.TryGetValue(name, out var handle))
+            {
+                if (!transientDescriptions[handle].Equals(description) && !description.Equals(default))
+                    throw new InvalidOperationException($"Конфликт! Ресурс '{name}' запрошен с разными TextureDesc.");
+
+                return handle;
+            }
+
+            handle = new TextureHandle(nextHandleId++);
+            namedResourceHandles[name] = handle;
+            transientDescriptions[handle] = description;
+
+            return handle;
+        }
+
+        private void BindExternalFrameTextures()
         {
             var frameContext = renderer.FrameContext;
 
@@ -80,35 +109,6 @@ namespace Engine.Render.Graph
                 physicalResources[depthHandle] = frameContext.DepthTarget;
                 externalHandles.Add(depthHandle);
             }
-        }
-
-        public TextureHandle GetOrImportExternalTarget(string name, ITarget externalTarget)
-        {
-            var handle = GetOrCreateTransientTarget(name, default);
-            if (externalTarget != null)
-            {
-                physicalResources[handle] = externalTarget;
-                externalHandles.Add(handle);
-            }
-
-            return handle;
-        }
-
-        public TextureHandle GetOrCreateTransientTarget(string name, TargetDescription description)
-        {
-            if (namedResourceHandles.TryGetValue(name, out var handle))
-            {
-                if (!transientDescriptions[handle].Equals(description) && !description.Equals(default))
-                    throw new InvalidOperationException($"Конфликт! Ресурс '{name}' запрошен с разными TargetDescription.");
-
-                return handle;
-            }
-
-            handle = new TextureHandle(nextHandleId++);
-            namedResourceHandles[name] = handle;
-            transientDescriptions[handle] = description;
-
-            return handle;
         }
 
         private void Compile()
@@ -134,26 +134,32 @@ namespace Engine.Render.Graph
             compiledNodes.AddRange(sortedNodes);
         }
 
-        private void AllocateTransientTargets()
+        private void AllocateTransientTextures()
         {
             var frameContext = renderer.FrameContext;
+            int screenWidth = frameContext.RenderWidth;
+            int screenHeight = frameContext.RenderHeight;
 
-            foreach (var (handle, desc) in transientDescriptions)
-            {
-                if (!externalHandles.Contains(handle))
-                    physicalResources[handle] = targetPool.Get(desc, frameContext.RenderWidth, frameContext.RenderHeight);
-            }
-        }
-
-        private void ReleaseTransientTargets()
-        {
             foreach (var (handle, desc) in transientDescriptions)
             {
                 if (!externalHandles.Contains(handle))
                 {
-                    if (physicalResources.TryGetValue(handle, out var target))
+                    var concreteDesc = desc.Resolve(screenWidth, screenHeight);
+
+                    physicalResources[handle] = texturePool.Get(concreteDesc);
+                }
+            }
+        }
+
+        private void ReleaseTransientTextures()
+        {
+            foreach (var (handle, _) in transientDescriptions)
+            {
+                if (!externalHandles.Contains(handle))
+                {
+                    if (physicalResources.TryGetValue(handle, out var texture))
                     {
-                        targetPool.Release(target);
+                        texturePool.Release(texture);
                         physicalResources.Remove(handle);
                     }
                 }

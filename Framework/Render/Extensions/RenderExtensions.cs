@@ -9,6 +9,8 @@ namespace Framework.Render.Extensions
         {
             return builder
                 .AddCollector(new GeometryCollector())
+                .AddCollector(new BackgroundGradientCollector())
+                .AddCollector(new BackgroundPanoramaCollector())
                 .AddCollector(new PointLightCollector())
                 .AddCollector(new SpotLightCollector())
                 .AddCollector(new AmbientLightCollector())
@@ -20,6 +22,8 @@ namespace Framework.Render.Extensions
         {
             return builder
                 .AddPass(new GeometryGraphPass())
+                .AddPass(new BackgroundGradientGraphPass())
+                .AddPass(new BackgroundPanoramaGraphPass())
                 .AddPass(new AmbientLightGraphPass())
                 .AddPass(new PointLightGraphPass())
                 .AddPass(new DirectionalLightGraphPass())

@@ -16,6 +16,13 @@
             DepthFunction = RenderComparisonFunction.Always
         };
 
+        public static readonly DepthStencilStateDescription DepthReadLessEqual = new()
+        {
+            DepthEnable = true,
+            DepthWriteMask = RenderDepthWriteMask.Zero,
+            DepthFunction = RenderComparisonFunction.LessEqual
+        };
+
         public static readonly RasterizerStateDescription CullNone = new()
         {
             CullMode = RenderCullMode.None,

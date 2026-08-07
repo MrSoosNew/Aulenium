@@ -7,16 +7,7 @@ namespace Core.Render.Frame
         public int RenderWidth { get; set; }
         public int RenderHeight { get; set; }
         public IFrameCamera ActiveCamera { get; set; }
-        public ITarget MainTarget { get; set; }
-        public ITarget DepthTarget { get; set; }
-
-        public void Clear()
-        {
-            ActiveCamera = null;
-            MainTarget = null;
-            DepthTarget = null;
-            RenderWidth = 0;
-            RenderHeight = 0;
-        }
+        public ITexture MainTarget { get; set; }
+        public ITexture DepthTarget { get; set; }
     }
 }

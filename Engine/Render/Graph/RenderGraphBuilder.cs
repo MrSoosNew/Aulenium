@@ -14,19 +14,19 @@ namespace Engine.Render.Graph
             this.currentNode = node;
         }
 
-        public TextureHandle ImportExternalTarget(string name, ITarget externalTarget)
+        public TextureHandle ImportExternalTexture(string name, ITexture externalTexture)
         {
-            return graph.GetOrImportExternalTarget(name, externalTarget);
+            return graph.GetOrImportExternalTexture(name, externalTexture);
         }
 
-        public TextureHandle CreateTransientTarget(string name, TargetDescription description)
+        public TextureHandle CreateTransientTexture(string name, in TextureDescription description)
         {
-            return graph.GetOrCreateTransientTarget(name, description);
+            return graph.GetOrCreateTransientTexture(name, description);
         }
 
         public TextureHandle Read(TextureHandle handle)
         {
-            if (!handle.IsValid) 
+            if (!handle.IsValid)
                 return handle;
 
             currentNode.Reads.Add(handle);
@@ -36,7 +36,7 @@ namespace Engine.Render.Graph
 
         public TextureHandle Write(TextureHandle handle)
         {
-            if (!handle.IsValid) 
+            if (!handle.IsValid)
                 return handle;
 
             currentNode.Writes.Add(handle);

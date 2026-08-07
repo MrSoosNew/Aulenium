@@ -1,7 +1,6 @@
 ﻿{
-    "VertexShaderKey": "basic_vs.hlsl",
-    "PixelShaderKey": "basic_ps.hlsl",
-    "AlbedoTextureKey": null,
+    "ShaderProgramKey": "basic.json",
+    "AlbedoTextureKey": "uv_debug.json",
     "NormalMapKey": null,
     "AlbedoColor": {
         "R": 1.0,

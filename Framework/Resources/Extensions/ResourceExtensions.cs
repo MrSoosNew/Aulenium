@@ -16,7 +16,7 @@ namespace Framework.Resources.Extensions
                 .SetPathFor<Mesh>("Meshes/")
                 .SetPathFor<Texture>("Textures/")
                 .SetPathFor<Material>("Materials/")
-                .SetPathFor<Shader>("Shaders/");
+                .SetPathFor<ShaderProgram>("Shaders/");
         }
 
         public static ResourceManagerBuilder UseDefaultProviders(this ResourceManagerBuilder builder)
@@ -28,9 +28,9 @@ namespace Framework.Resources.Extensions
 
             return builder
                 .AddProvider(path => new MeshProvider(modelLoader, path))
-                .AddProvider(path => new TextureProvider(imageLoader, path))
+                .AddProvider(path => new TextureProvider(jsonLoader, imageLoader, path))
                 .AddProvider(path => new MaterialProvider(jsonLoader, path))
-                .AddProvider(path => new ShaderProvider(textLoader, jsonLoader, path));
+                .AddProvider(path => new ShaderProgramProvider(textLoader, jsonLoader, path));
         }
     }
 }

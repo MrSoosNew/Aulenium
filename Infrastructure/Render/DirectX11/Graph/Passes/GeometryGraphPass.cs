@@ -18,11 +18,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
         public struct GeometryShaderConstants
         {
             public Matrix4x4 World;               // 64 байта
-
             public Matrix4x4 WorldViewProjection; // 64 байта
-
             public Vector4 AlbedoColor;           // 16 байт
-
             public float Metallic;                // 4 байта
             public float Roughness;               // 4 байта
             public float Emission;                // 4 байта
@@ -36,19 +33,21 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
         private TextureHandle pbrHandle;
         private TextureHandle depthHandle;
 
-        private readonly ITarget[] gBuffers = new ITarget[3];
+        private readonly ITexture[] gBuffers = new ITexture[3];
 
         public void Setup(IGraphBuilder builder)
         {
-            var albedoDesc = TargetDescription.GetFullSize(TextureFormat.Rgba32, false);
-            var normalDesc = TargetDescription.GetFullSize(TextureFormat.Rgba16_Float, false);
-            var pbrDesc = TargetDescription.GetFullSize(TextureFormat.Rgba32, false);
+            var bindFlags = TextureBindFlags.RenderTarget | TextureBindFlags.ShaderResource;
 
-            albedoHandle = builder.Write(builder.CreateTransientTarget(RenderGraphResources.GBufferAlbedo, albedoDesc));
-            normalHandle = builder.Write(builder.CreateTransientTarget(RenderGraphResources.GBufferNormal, normalDesc));
-            pbrHandle = builder.Write(builder.CreateTransientTarget(RenderGraphResources.GBufferPBR, pbrDesc));
+            var albedoDesc = TextureDescription.FullScreen(TextureFormat.Rgba32, bindFlags, TextureDimension.Texture2D);
+            var normalDesc = TextureDescription.FullScreen(TextureFormat.Rgba16_Float, bindFlags, TextureDimension.Texture2D);
+            var pbrDesc = TextureDescription.FullScreen(TextureFormat.Rgba32, bindFlags, TextureDimension.Texture2D);
 
-            depthHandle = builder.Write(builder.ImportExternalTarget(RenderGraphResources.DepthTarget, null));
+            albedoHandle = builder.Write(builder.CreateTransientTexture(RenderGraphResources.GBufferAlbedo, albedoDesc));
+            normalHandle = builder.Write(builder.CreateTransientTexture(RenderGraphResources.GBufferNormal, normalDesc));
+            pbrHandle = builder.Write(builder.CreateTransientTexture(RenderGraphResources.GBufferPBR, pbrDesc));
+
+            depthHandle = builder.Write(builder.ImportExternalTexture(RenderGraphResources.DepthTarget, default));
         }
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
@@ -59,10 +58,10 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            gBuffers[0] = context.GetTarget(albedoHandle);
-            gBuffers[1] = context.GetTarget(normalHandle);
-            gBuffers[2] = context.GetTarget(pbrHandle);
-            var depthTarget = context.GetTarget(depthHandle);
+            gBuffers[0] = context.GetTexture(albedoHandle);
+            gBuffers[1] = context.GetTexture(normalHandle);
+            gBuffers[2] = context.GetTexture(pbrHandle);
+            var depthTarget = context.GetTexture(depthHandle);
 
             renderer.ClearRenderTarget(gBuffers[0], ColorHDR.Black);
             renderer.ClearRenderTarget(gBuffers[1], new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f));

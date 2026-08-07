@@ -92,7 +92,15 @@ namespace App
 
         public void Resize(int width, int height)
         {
-            engineHost.Resize(width, height);
+            try
+            {
+                engineHost.Resize(width, height);
+            }
+            catch (Exception ex)
+            {
+                SystemEventService.Instance.Critical($"Ошибка изменения размеров: {ex.Message}", EventCategory.General, "Game.Resize");
+                throw;
+            }
         }
 
         private void Update(double deltaTime)
@@ -100,7 +108,6 @@ namespace App
             try
             {
                 inputService.Update();
-
                 engineHost.Update((float)deltaTime);
             }
             catch (Exception ex)
@@ -118,14 +125,13 @@ namespace App
             }
             catch (Exception ex)
             {
-                SystemEventService.Instance.Critical($"Ошибка рендера: {ex.Message}", EventCategory.Rendering, "Game.Render");
+                SystemEventService.Instance.Critical($"Ошибка отрисовки: {ex.Message}", EventCategory.General, "Game.Render");
                 throw;
             }
         }
 
         public void Dispose()
         {
-            SystemEventService.Instance.Message("Очистка ресурсов", EventCategory.General, "Game.Dispose");
             gameLoop?.Dispose();
             engineHost?.Dispose();
         }
@@ -148,7 +154,10 @@ namespace App
             CreatePointLight("light_point_material.json", new Vector3(-8, 3, 0), ColorHDR.Green, 4f, 20);
             CreatePointLight("light_point_material.json", new Vector3(8, 3, 0), ColorHDR.Blue, 4f, 20);
 
-            CreateAmbientLight("light_ambient_material.json", ColorHDR.White, 0.01f, 20);
+            CreateAmbientLight("light_ambient_material.json", ColorHDR.White, 0.05f, 20);
+
+            //CreateGradientBackground("background_gradient_material.json", Vector3.Zero, ColorHDR.Black, ColorHDR.White, 0.25f, 0, 20);
+            CreatePanoramaBackground("background_panorama_material.json", Vector3.Zero, 20);
 
             // CreateSpotLight("light_spot_material.json", new Vector3(0, 3, -2), ColorHDR.White, 10f, 20);
             // CreateDebug("debug_material.json", DebugMode.PBR);
@@ -227,12 +236,40 @@ namespace App
                 .Build();
         }
 
+        public EntityId CreateGradientBackground(
+            string materialKey,
+            Vector3 position,
+            ColorHDR bottomColor,
+            ColorHDR topColor,
+            float smoothness = 1,
+            float offset = 0,
+            float range = 10)
+        {
+            return ActiveWorld.CreateEntityWithBuilder()
+                .With(new Transform(position, Quaternion.Identity, Vector3.One))
+                .With(new MaterialRenderer(materialKey))
+                .With(new BackgroundGradientRenderer(topColor, bottomColor, smoothness, offset, range))
+                .Build();
+        }
+
+        public EntityId CreatePanoramaBackground(
+            string materialKey,
+            Vector3 position,
+            float range = 10)
+        {
+            return ActiveWorld.CreateEntityWithBuilder()
+                .With(new Transform(position, Quaternion.Identity, Vector3.One))
+                .With(new MaterialRenderer(materialKey))
+                .With(new BackgroundPanoramaRenderer(range))
+                .Build();
+        }
+
         public EntityId CreateDebug(
             string materialKey,
             DebugMode mode = DebugMode.Depth)
         {
             return ActiveWorld.CreateEntityWithBuilder()
-                .With(new Debug(materialKey, mode, RenderQueue.Overlay))
+                .With(new Debug(materialKey, mode))
                 .Build();
         }
 

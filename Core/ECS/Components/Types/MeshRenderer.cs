@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components;
+﻿using Math.Color;
 
 namespace Core.ECS.Components.Types
 {
@@ -10,11 +10,6 @@ namespace Core.ECS.Components.Types
         {
             MeshKey = meshKey;
         }
-
-        public static MeshRenderer Default()
-        {
-            return new MeshRenderer("default");
-        }
     }
 
     public struct MaterialRenderer : IComponent
@@ -25,10 +20,33 @@ namespace Core.ECS.Components.Types
         {
             MaterialKey = materialKey;
         }
+    }
 
-        public static MaterialRenderer Default()
+    public struct BackgroundGradientRenderer : IComponent
+    {
+        public ColorHDR TopColor;
+        public ColorHDR BottomColor;
+        public float Smoothness;
+        public float Offset;
+        public float Range;
+
+        public BackgroundGradientRenderer(ColorHDR topColor, ColorHDR bottomColor, float smoothness, float offset, float range)
         {
-            return new MaterialRenderer("default");
+            TopColor = topColor;
+            BottomColor = bottomColor;
+            Smoothness = smoothness;
+            Offset = offset;
+            Range = range;
+        }
+    }
+
+    public struct BackgroundPanoramaRenderer : IComponent
+    {
+        public float Range;
+
+        public BackgroundPanoramaRenderer(float range)
+        {
+            Range = range;
         }
     }
 

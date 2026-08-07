@@ -1,43 +1,46 @@
-﻿using Core.Render.Data.Shaders;
-using Core.Render.Factories;
+﻿using Core.Render.Data.Buffers;
+using Core.Render.Data.Materials;
+using Core.Render.Data.Meshes;
+using Core.Render.Data.Shaders;
+using Core.Render.Data.Textures;
 using Core.Resources.Data.Textures;
-using Core.Resources.Factories;
 using Engine.Events;
+using Infrastructure.Render.DirectX11.Data.Materials;
+using Infrastructure.Render.DirectX11.Data.Meshes;
 using Infrastructure.Render.DirectX11.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Textures;
-using Infrastructure.Render.DirectX11.Factories;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
 namespace Infrastructure.Render.DirectX11.Devices
 {
-    internal class D3D11Device : IDisposable
+    public class D3D11Device : IDisposable
     {
         private const FeatureLevel D3D11FeatureLevel = FeatureLevel.Level_11_0;
 
         private ID3D11Device device;
         private ID3D11DeviceContext deviceContext;
         private IDXGISwapChain1 swapChain;
-        private D3D11Target mainTarget;
-        private D3D11Target depthTarget;
+        private ITexture mainTarget;
+        private ITexture depthTarget;
         private int width, height;
 
         private readonly ITextureFactory textureFactory;
         private readonly IBufferFactory bufferFactory;
         private readonly IMaterialFactory materialFactory;
-        private readonly IShaderFactory shaderFactory;
+        private readonly IShaderProgramFactory shaderFactory;
         private readonly IMeshFactory meshFactory;
         private readonly IShaderCompiler compiler;
 
         public ITextureFactory TextureFactory => textureFactory;
         public IBufferFactory BufferFactory => bufferFactory;
         public IMaterialFactory MaterialFactory => materialFactory;
-        public IShaderFactory ShaderFactory => shaderFactory;
+        public IShaderProgramFactory ShaderFactory => shaderFactory;
         public IMeshFactory MeshFactory => meshFactory;
 
-        public D3D11Target MainTarget => mainTarget;
-        public D3D11Target DepthTarget => depthTarget;
+        public ITexture MainTarget => mainTarget;
+        public ITexture DepthTarget => depthTarget;
         public IDXGISwapChain1 SwapChain => swapChain;
         public ID3D11DeviceContext Context => deviceContext;
         public ID3D11Device Device => device;
@@ -60,7 +63,7 @@ namespace Infrastructure.Render.DirectX11.Devices
             textureFactory = new D3D11TextureFactory(device);
             bufferFactory = new D3D11BufferFactory(device, deviceContext);
             compiler = new D3D11ShaderCompiler();
-            shaderFactory = new D3D11ShaderFactory(device, BufferFactory, compiler);
+            shaderFactory = new D3D11ShaderProgramFactory(device, BufferFactory, compiler);
             materialFactory = new D3D11MaterialFactory();
             meshFactory = new D3D11MeshFactory();
 
@@ -91,11 +94,31 @@ namespace Infrastructure.Render.DirectX11.Devices
 
         private void CreateSystemTargets(int width, int height)
         {
+            mainTarget?.Dispose();
+            depthTarget?.Dispose();
+
             using var backBuffer = swapChain.GetBuffer<ID3D11Texture2D>(0);
             var rtv = device.CreateRenderTargetView(backBuffer);
 
-            mainTarget = new D3D11Target(width, height, TextureFormat.Rgba32, rtv: rtv);
-            depthTarget = (D3D11Target)textureFactory.CreateDepthTarget(width, height, TextureFormat.Depth24Stencil8);
+            var mainDesc = new TextureDescription(
+                Width: width,
+                Height: height,
+                Format: TextureFormat.Rgba32,
+                BindFlags: TextureBindFlags.RenderTarget,
+                MipLevels: 1
+            );
+
+            mainTarget = new D3D11Texture(mainDesc, rtv: rtv);
+
+            var depthDesc = new TextureDescription(
+                Width: width,
+                Height: height,
+                Format: TextureFormat.Depth24Stencil8,
+                BindFlags: TextureBindFlags.DepthStencil | TextureBindFlags.ShaderResource,
+                MipLevels: 1
+            );
+
+            depthTarget = textureFactory.CreateTexture(depthDesc);
         }
 
         private void DisposeSystemTargets()
