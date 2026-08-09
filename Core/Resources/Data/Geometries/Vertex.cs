@@ -1,10 +1,9 @@
 ﻿using Math.Color;
 using Math.Vectors;
-using System.Runtime.InteropServices;
 
 namespace Core.Resources.Data.Geometries
 {
-    public readonly struct Vertex
+    public readonly record struct Vertex
     {
         public readonly Vector3 Position;
         public readonly Vector3 Normal;

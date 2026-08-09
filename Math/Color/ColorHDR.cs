@@ -3,7 +3,7 @@ using Math.Vectors;
 
 namespace Math.Color
 {
-    public readonly struct ColorHDR
+    public readonly record struct ColorHDR
     {
         public readonly float R;
         public readonly float G;
@@ -45,14 +45,14 @@ namespace Math.Color
             return $"R: {R}, G: {G}, B: {B}, A: {A}";
         }
 
-        public static ColorHDR White => new ColorHDR(1f, 1f, 1f, 1f);
-        public static ColorHDR Black => new ColorHDR(0, 0, 0, 1f);
-        public static ColorHDR Red => new ColorHDR(1f, 0, 0, 1f);
-        public static ColorHDR Green => new ColorHDR(0, 1f, 0, 1f);
-        public static ColorHDR Blue => new ColorHDR(0, 0, 1f, 1f);
-        public static ColorHDR Yellow => new ColorHDR(1f, 1f, 0f, 1f);
-        public static ColorHDR Purple => new ColorHDR(1f, 0f, 1f, 1f);
-        public static ColorHDR Cyan => new ColorHDR(0f, 1f, 1f, 1f);
+        public static ColorHDR White => new(1f, 1f, 1f, 1f);
+        public static ColorHDR Black => new(0, 0, 0, 1f);
+        public static ColorHDR Red => new(1f, 0, 0, 1f);
+        public static ColorHDR Green => new(0, 1f, 0, 1f);
+        public static ColorHDR Blue => new(0, 0, 1f, 1f);
+        public static ColorHDR Yellow => new(1f, 1f, 0f, 1f);
+        public static ColorHDR Purple => new(1f, 0f, 1f, 1f);
+        public static ColorHDR Cyan => new(0f, 1f, 1f, 1f);
 
         public static ColorHDR FromColor32(Color32 color)
         {

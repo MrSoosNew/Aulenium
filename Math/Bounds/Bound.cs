@@ -2,7 +2,7 @@
 
 namespace Math.Bounds
 {
-    public readonly struct Bound
+    public readonly record struct Bound
     {
         public readonly Vector3 Min;
         public readonly Vector3 Max;
@@ -37,11 +37,11 @@ namespace Math.Bounds
 
         public Bound ExpandWithAmount(float amount)
         {
-            Vector3 expansion = new Vector3(amount, amount, amount);
+            Vector3 expansion = new(amount, amount, amount);
 
             return new Bound(Min - expansion, Max + expansion);
         }
 
-        public static Bound Empty => new Bound(Vector3.One * float.MaxValue, Vector3.One * float.MinValue);
+        public static Bound Empty => new(Vector3.One * float.MaxValue, Vector3.One * float.MinValue);
     }
 }

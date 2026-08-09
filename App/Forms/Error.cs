@@ -33,7 +33,6 @@ namespace App
 
         private void Button_ok_Click(object sender, EventArgs e)
         {
-            this.Close();
             Environment.Exit(1);
         }
 

@@ -1,5 +1,5 @@
 ﻿using Core.ECS.Components;
-using System.Security.Cryptography.X509Certificates;
+using Core.ECS.Queries;
 
 namespace Core.ECS.Entities
 {
@@ -30,5 +30,19 @@ namespace Core.ECS.Entities
             where T2 : struct, IComponent
             where T3 : struct, IComponent
             where T4 : struct, IComponent;
+        public Query5Enumerable<T1, T2, T3, T4, T5> Query<T1, T2, T3, T4, T5>()
+            where T1 : struct, IComponent
+            where T2 : struct, IComponent
+            where T3 : struct, IComponent
+            where T4 : struct, IComponent
+            where T5 : struct, IComponent;
+
+        public Query6Enumerable<T1, T2, T3, T4, T5, T6> Query<T1, T2, T3, T4, T5, T6>()
+            where T1 : struct, IComponent
+            where T2 : struct, IComponent
+            where T3 : struct, IComponent
+            where T4 : struct, IComponent
+            where T5 : struct, IComponent
+            where T6 : struct, IComponent;
     }
 }

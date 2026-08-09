@@ -28,7 +28,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders.Processors
                 ? Path.Combine(cacheDirectory, $"{shaderName}.cso")
                 : null;
 
-            var bytecode = shaderCompiler.Compile(programResource.Data.SourceCode, ShaderType.Pixel, entryPoint, shaderName, cachePath);
+            var bytecode = shaderCompiler.Compile(programResource.Data.ShaderProgramKey, ShaderType.Pixel, entryPoint, shaderName, cachePath);
             var shader = device.CreatePixelShader(bytecode);
 
             using var reflection = Compiler.Reflect<ID3D11ShaderReflection>(bytecode);

@@ -2,21 +2,31 @@
 
 namespace Core.Resources.Data.Materials
 {
-    public struct MaterialData
+    public readonly record struct MaterialData
     {
-        public string ShaderProgramKey { get; set; }
-        public string AlbedoTextureKey { get; set; }
-        public string NormalMapKey { get; set; }
+        public readonly string ShaderProgramKey;
+        public readonly string AlbedoTextureKey;
+        public readonly string NormalMapKey;
+        public readonly ColorHDR AlbedoColor;
+        public readonly float Metallic;
+        public readonly float Roughness;
+        public readonly float Emission;
 
-        public ColorHDR AlbedoColor { get; set; }
-        public float Metallic { get; set; }
-        public float Roughness { get; set; }
-        public float Emission { get; set; }
+        public MaterialData(string shaderProgramKey, string albedoTextureKey, string normalMapKey, ColorHDR albedoColor, float metallic, float roughness, float emission)
+        {
+            ShaderProgramKey = shaderProgramKey;
+            AlbedoTextureKey = albedoTextureKey;
+            NormalMapKey = normalMapKey;
+            AlbedoColor = albedoColor;
+            Metallic = metallic;
+            Roughness = roughness;
+            Emission = emission;
+        }
     }
 
-    public class Material : IResource
+    public class Material(string key, MaterialData data) : IResource
     {
-        public string Key { get; set; }
-        public MaterialData Data { get; set; }
+        public string Key { get; set; } = key;
+        public MaterialData Data { get; set; } = data;
     }
 }

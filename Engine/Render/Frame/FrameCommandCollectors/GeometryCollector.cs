@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -11,7 +11,7 @@ namespace Engine.Render.Frame.FrameCommandCollectors
     public class GeometryCollector : IFrameCommandCollector
     {
         private const string DefaultMaterialKey = "mesh_medium_material.json";
-        private const string DefaultMeshKey = "cube.obj";
+        private const string DefaultMeshKey = "cube.json";
 
         public void Collect(
             IEntityDatabase database,
@@ -19,8 +19,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             IResourceService resourceService,
             FrameStorage frameStorage)
         {
-            foreach (var (id, renderMesh, renderMat, transform) in database.Query<MeshRenderer, MaterialRenderer, WorldTransform>())
+            foreach (var id in database.Query<MeshRenderer, MaterialRenderer, WorldTransform>())
             {
+                var trans = database.GetComponent<WorldTransform>(id);
+                var renderMesh = database.GetComponent<MeshRenderer>(id);
+                var renderMat = database.GetComponent<MaterialRenderer>(id);
+
                 string meshKey = renderMesh.MeshKey;
                 string materialKey = renderMat.MaterialKey;
 
@@ -38,10 +42,10 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                     newMaterial.MaterialKey = materialKey;
                 }
 
-                var mesh = renderDataService.GetRenderMesh(meshKey);
+                var mesh = renderDataService.GetMesh(meshKey);
                 var material = renderDataService.GetMaterial(materialKey);
 
-                frameStorage.GeometryCommands.Add(new GeometryCommand(mesh.VertexBuffer, mesh.IndexBuffer, material, transform.Matrix));
+                frameStorage.GeometryCommands.Add(new GeometryCommand(mesh, material, trans.Matrix));
             }
         }
     }

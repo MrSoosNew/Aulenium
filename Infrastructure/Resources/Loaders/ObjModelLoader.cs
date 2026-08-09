@@ -3,7 +3,6 @@ using Core.Resources.Loaders;
 using Math.Bounds;
 using Math.Color;
 using Math.Vectors;
-using System.Diagnostics;
 using System.Globalization;
 
 namespace Infrastructure.Resources.Loaders
@@ -33,16 +32,9 @@ namespace Infrastructure.Resources.Loaders
             var vertexMap = new Dictionary<string, int>();
 
             foreach (var line in lines)
-            {
                 ProcessLine(line, positions, normals, texCoords, vertices, indices, vertexMap);
-            }
 
-            return new MeshData
-            {
-                Vertices = vertices.ToArray(),
-                Indices = indices.ToArray(),
-                Bounds = CalculateBounds(vertices)
-            };
+            return new MeshData([.. vertices], [.. indices], CalculateBounds(vertices));
         }
 
         private static void ProcessLine(
@@ -59,7 +51,7 @@ namespace Infrastructure.Resources.Loaders
             if (string.IsNullOrWhiteSpace(trimmed) || trimmed.StartsWith(CommentPrefix))
                 return;
 
-            var parts = trimmed.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            var parts = trimmed.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
 
             if (parts.Length == 0)
                 return;

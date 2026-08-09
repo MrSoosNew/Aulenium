@@ -10,21 +10,32 @@
         Domain
     }
 
-    public struct ShaderMetaData
+    public readonly record struct ShaderMetaData
     {
-        public string ShaderKey { get; set; }
-        public Dictionary<ShaderType, string> EntryPoints { get; set; }
+        public readonly string ShaderKey;
+        public readonly Dictionary<ShaderType, string> EntryPoints;
+
+        public ShaderMetaData(string shaderKey, Dictionary<ShaderType, string> entryPoints)
+        {
+            ShaderKey = shaderKey;
+            EntryPoints = entryPoints;
+        }
     }
 
-    public struct ShaderData
+    public readonly record struct ShaderData
     {
-        public string SourceCode { get; set; }
+        public readonly string ShaderProgramKey;
+
+        public ShaderData(string shaderProgramKey)
+        {
+            ShaderProgramKey = shaderProgramKey;
+        }
     }
 
-    public class ShaderProgram : IResource
+    public class ShaderProgram(string key, ShaderData data, ShaderMetaData metaData) : IResource
     {
-        public string Key { get; set; }
-        public ShaderData Data { get; set; }
-        public ShaderMetaData MetaData { get; set; }
+        public string Key { get; set; } = key;
+        public ShaderData Data { get; set; } = data;
+        public ShaderMetaData MetaData { get; set; } = metaData;
     }
 }

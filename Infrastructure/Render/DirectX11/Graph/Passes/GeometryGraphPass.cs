@@ -1,9 +1,9 @@
 ﻿using Core.Render.Data.Textures;
 using Core.Render.Frame;
 using Core.Render.Graph;
-using Core.Render.States;
+using Core.Render.States.RenderStates;
+using Core.Render.States.SamplerStates;
 using Core.Resources.Data.Textures;
-using Engine.Events;
 using Engine.Render.Graph;
 using Math.Color;
 using Math.Matrix;
@@ -33,21 +33,40 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
         private TextureHandle pbrHandle;
         private TextureHandle depthHandle;
 
-        private readonly ITexture[] gBuffers = new ITexture[3];
+        private readonly ITexture[] pendingTargets = new ITexture[3];
 
         public void Setup(IGraphBuilder builder)
         {
             var bindFlags = TextureBindFlags.RenderTarget | TextureBindFlags.ShaderResource;
 
-            var albedoDesc = TextureDescription.FullScreen(TextureFormat.Rgba32, bindFlags, TextureDimension.Texture2D);
-            var normalDesc = TextureDescription.FullScreen(TextureFormat.Rgba16_Float, bindFlags, TextureDimension.Texture2D);
-            var pbrDesc = TextureDescription.FullScreen(TextureFormat.Rgba32, bindFlags, TextureDimension.Texture2D);
+            var albedoDesc = TextureDescription.FullScreen(
+                TextureClearValue.ColorTarget(ColorHDR.Black), 
+                TextureFormat.Rgba32, 
+                bindFlags, 
+                TextureDimension.Texture2D, 
+                1);
 
-            albedoHandle = builder.Write(builder.CreateTransientTexture(RenderGraphResources.GBufferAlbedo, albedoDesc));
-            normalHandle = builder.Write(builder.CreateTransientTexture(RenderGraphResources.GBufferNormal, normalDesc));
-            pbrHandle = builder.Write(builder.CreateTransientTexture(RenderGraphResources.GBufferPBR, pbrDesc));
+            var normalDesc = TextureDescription.FullScreen(
+                TextureClearValue.ColorTarget(new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f)), 
+                TextureFormat.Rgba16_Float, 
+                bindFlags, 
+                TextureDimension.Texture2D,
+                1);
 
-            depthHandle = builder.Write(builder.ImportExternalTexture(RenderGraphResources.DepthTarget, default));
+            var pbrDesc = TextureDescription.FullScreen(
+                TextureClearValue.ColorTarget(ColorHDR.Black), 
+                TextureFormat.Rgba32, 
+                bindFlags, 
+                TextureDimension.Texture2D,
+                1);
+
+            albedoHandle = builder.Write(builder.CreateTransientTexture("Albedo", albedoDesc));
+            normalHandle = builder.Write(builder.CreateTransientTexture("Normal", normalDesc));
+            pbrHandle = builder.Write(builder.CreateTransientTexture("PBR", pbrDesc));
+
+            depthHandle = builder.Write(builder.GetExternalTexture(RenderGraphResources.DepthTarget));
+
+            builder.NeverCull();
         }
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
@@ -58,39 +77,30 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            gBuffers[0] = context.GetTexture(albedoHandle);
-            gBuffers[1] = context.GetTexture(normalHandle);
-            gBuffers[2] = context.GetTexture(pbrHandle);
+            pendingTargets[0] = context.GetTexture(albedoHandle);
+            pendingTargets[1] = context.GetTexture(normalHandle);
+            pendingTargets[2] = context.GetTexture(pbrHandle);
             var depthTarget = context.GetTexture(depthHandle);
 
-            renderer.ClearRenderTarget(gBuffers[0], ColorHDR.Black);
-            renderer.ClearRenderTarget(gBuffers[1], new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f));
-            renderer.ClearRenderTarget(gBuffers[2], ColorHDR.Black);
-            renderer.ClearDepthBuffer(depthTarget, 1.0f);
-
-            renderer.SetDepthStencilState(DefaultState.OpaqueDepth);
-            renderer.SetRenderTargets(gBuffers, depthTarget);
+            renderer.SetDepthStencilState(DefaultRenderState.OpaqueDepth);
+            renderer.SetColorsAndDepthTargets(pendingTargets, depthTarget);
 
             var camera = renderer.FrameContext.ActiveCamera;
 
             foreach (var command in geometryCommands)
             {
                 if (command.Material?.ShaderProgram == null)
-                {
-                    SystemEventService.Instance.Warning("Пропуск команды: Material или ShaderProgram null", EventCategory.Rendering, "GeometryPass.Execute");
                     continue;
-                }
 
                 var shader = command.Material.ShaderProgram;
                 var constants = GetGeometryConstants(command, camera);
 
-                shader.ResetBufferWriter();
                 shader.SetConstants(constants);
 
-                renderer.DrawIndexed(command.VertexBuffer, command.IndexBuffer, shader, command.Material);
-            }
+                shader.SetSampler(0, DefaultSamplerStates.AnisotropicWrap);
 
-            renderer.ResetDepthStencilState();
+                renderer.DrawIndexed(command.Mesh.VertexBuffer, command.Mesh.IndexBuffer, shader, command.Material, command.Mesh.PrimitiveTopology);
+            }
         }
 
         private static GeometryShaderConstants GetGeometryConstants(GeometryCommand command, IFrameCamera camera)

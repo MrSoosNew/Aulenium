@@ -1,8 +1,5 @@
 ﻿using Math.Utilities;
-using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Engine.Events
 {
@@ -24,13 +21,22 @@ namespace Engine.Events
         Physics
     }
 
-    public struct SystemEvent
+    public readonly record struct SystemEvent
     {
-        public EventSeverity Severity;
-        public EventCategory Category;
-        public string Message;
-        public DateTime Timestamp;
-        public string Source;
+        public readonly EventSeverity Severity;
+        public readonly EventCategory Category;
+        public readonly string Message;
+        public readonly DateTime Timestamp;
+        public readonly string Source;
+
+        public SystemEvent(EventSeverity severity, EventCategory category, string message, DateTime timestamp, string source)
+        {
+            Severity = severity;
+            Category = category; 
+            Message = message;
+            Timestamp = timestamp;
+            Source = source;
+        }
 
         public override string ToString()
         {
@@ -42,8 +48,8 @@ namespace Engine.Events
     {
         private static readonly Lazy<SystemEventService> lazyInstance = new(() => new SystemEventService());
         private readonly ConcurrentQueue<SystemEvent> events = new();
-        private readonly List<SystemEvent> eventHistory = new();
-        private readonly object historyLock = new();
+        private readonly List<SystemEvent> eventHistory = [];
+        private readonly Lock historyLock = new();
         private readonly int maxHistory;
         private volatile bool hasError = false;
         private volatile bool hasCritical = false;
@@ -87,7 +93,7 @@ namespace Engine.Events
         {
             lock (historyLock)
             {
-                return new List<SystemEvent>(eventHistory);
+                return [.. eventHistory];
             }
         }
 
@@ -95,7 +101,7 @@ namespace Engine.Events
         {
             lock (historyLock)
             {
-                return eventHistory.Where(e => e.Severity == severity).ToList();
+                return [.. eventHistory.Where(e => e.Severity == severity)];
             }
         }
 
@@ -103,7 +109,7 @@ namespace Engine.Events
         {
             lock (historyLock)
             {
-                return eventHistory.TakeLast((int)MathUtils.Min(count, eventHistory.Count)).ToList();
+                return [.. eventHistory.TakeLast((int)MathUtils.Min(count, eventHistory.Count))];
             }
         }
 
@@ -117,18 +123,13 @@ namespace Engine.Events
             hasCritical = false;
         }
 
-        private void Raise(EventSeverity severity, string message,
-                 EventCategory category = EventCategory.General,
-                 string source = null)
+        private void Raise(
+            EventSeverity severity, 
+            string message,
+            EventCategory category,
+            string source = null)
         {
-            var evt = new SystemEvent
-            {
-                Severity = severity,
-                Category = category,
-                Message = message,
-                Timestamp = DateTime.Now,
-                Source = source ?? "Unknown"
-            };
+            var evt = new SystemEvent(severity, category, message, DateTime.Now, source ?? "Unknown");
 
             if (severity == EventSeverity.Error) hasError = true;
             if (severity == EventSeverity.Critical) hasCritical = true;

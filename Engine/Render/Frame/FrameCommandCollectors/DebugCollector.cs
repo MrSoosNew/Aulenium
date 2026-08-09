@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -20,8 +20,10 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
             if (fullscreenBuffer == null) return;
 
-            foreach (var (id, debug) in database.Query<Debug>())
+            foreach (var id in database.Query<Debug>())
             {
+                var debug = database.GetComponent<Debug>(id);
+
                 string materialKey = debug.MaterialKey;
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
@@ -36,8 +38,9 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 float nearPlane = 0.1f;
                 float farPlane = 100;
 
-                foreach (var (_, _, camera, _) in database.Query<ActiveCamera, Camera, CameraState>())
+                foreach (var cameraId in database.Query<ActiveCamera, Camera, CameraState>())
                 {
+                    var camera = database.GetComponent<Camera>(cameraId);
                     nearPlane = camera.NearPlane;
                     farPlane = camera.FarPlane;
                 }

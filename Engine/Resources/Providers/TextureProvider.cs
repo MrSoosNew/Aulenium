@@ -5,22 +5,9 @@ using Engine.Events;
 
 namespace Engine.Resources.Providers
 {
-    public class TextureProvider : IResourceProvider<Texture>
+    public class TextureProvider(IImageLoader imageLoader, IJsonLoader jsonLoader, string basePath) : IResourceProvider<Texture>
     {
-        private readonly IJsonLoader jsonLoader;
-        private readonly IImageLoader imageLoader;
-        private readonly string basePath;
-        private readonly Dictionary<string, Texture> cache = new();
-
-        public TextureProvider(
-            IJsonLoader jsonLoader,
-            IImageLoader imageLoader,
-            string basePath)
-        {
-            this.jsonLoader = jsonLoader;
-            this.imageLoader = imageLoader;
-            this.basePath = basePath;
-        }
+        private readonly Dictionary<string, Texture> cache = [];
 
         public Texture LoadResource(string key)
         {
@@ -36,15 +23,10 @@ namespace Engine.Resources.Providers
             var jsonPath = Path.Combine(basePath, key);
             var metaData = jsonLoader.LoadText<TextureMetaData>(jsonPath);
 
-            var sourcePath = Path.Combine(basePath, metaData.Source);
+            var sourcePath = Path.Combine(basePath, metaData.TextureKey);
             var textureData = imageLoader.LoadImage(sourcePath, metaData.Format);
 
-            var texture = new Texture
-            {
-                Key = key,
-                MetaData = metaData,
-                Data = textureData
-            };
+            var texture = new Texture(key, textureData, metaData);
 
             cache[key] = texture;
 

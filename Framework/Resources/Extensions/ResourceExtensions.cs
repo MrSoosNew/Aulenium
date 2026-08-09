@@ -27,8 +27,8 @@ namespace Framework.Resources.Extensions
             var textLoader = new SystemTextLoader();
 
             return builder
-                .AddProvider(path => new MeshProvider(modelLoader, path))
-                .AddProvider(path => new TextureProvider(jsonLoader, imageLoader, path))
+                .AddProvider(path => new MeshProvider(modelLoader, jsonLoader, path))
+                .AddProvider(path => new TextureProvider(imageLoader, jsonLoader, path))
                 .AddProvider(path => new MaterialProvider(jsonLoader, path))
                 .AddProvider(path => new ShaderProgramProvider(textLoader, jsonLoader, path));
         }

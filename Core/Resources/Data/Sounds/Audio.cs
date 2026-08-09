@@ -1,11 +1,16 @@
 ﻿namespace Core.Resources.Data.Sounds
 {
-    public class Audio
+    public readonly record struct AudioData
     {
-        public string Key { get; set; }
-        public byte[] Samples { get; set; }
-        public int SampleRate { get; set; }
-        public int Channels { get; set; }
-        public float Duration { get; set; }
+        public readonly byte[] Samples;
+        public readonly int SampleRate;
+        public readonly int Channels;
+        public readonly float Duration;
+    }
+
+    public class Audio(string key, AudioData data) : IResource
+    {
+        public string Key { get; set; } = key;
+        public AudioData Data { get; set; } = data;
     }
 }

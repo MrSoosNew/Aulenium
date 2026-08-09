@@ -3,7 +3,7 @@ using Math.Vectors;
 
 namespace Math.Matrix
 {
-    public readonly struct Matrix3x3 : IEquatable<Matrix3x3>
+    public readonly record struct Matrix3x3
     {
         public readonly float M11, M12, M13;
         public readonly float M21, M22, M23;
@@ -26,11 +26,14 @@ namespace Math.Matrix
 
             return M11 * c1 - M12 * c2 + M13 * c3;
         }
+
         public Matrix3x3 Transpose() => new(M11, M21, M31, M12, M22, M32, M13, M23, M33);
+
         public Matrix3x3 Inverse()
         {
             float det = Determinant();
-            if (MathUtils.Abs(det) < MathUtils.Epsilon) return Identity;
+            if (MathUtils.Abs(det) < MathUtils.Epsilon) 
+                return Identity;
 
             float invDet = 1f / det;
 
@@ -50,7 +53,9 @@ namespace Math.Matrix
         }
 
         public static Matrix3x3 One => new(1, 1, 1, 1, 1, 1, 1, 1, 1);
+
         public static Matrix3x3 Zero => new(0, 0, 0, 0, 0, 0, 0, 0, 0);
+
         public static Matrix3x3 Identity => new(1, 0, 0, 0, 1, 0, 0, 0, 1);
 
         public static Matrix3x3 Lerp(Matrix3x3 a, Matrix3x3 b, float t)
@@ -69,7 +74,9 @@ namespace Math.Matrix
 
             return new(m11, m12, m13, m21, m22, m23, m31, m32, m33);
         }
+
         public static Matrix3x3 CreateScale(Vector3 scale) => new(scale.X, 0, 0, 0, scale.Y, 0, 0, 0, scale.Z);
+
         public static Matrix3x3 CreateRotationX(float angle)
         {
             float cos = MathUtils.Cos(angle);
@@ -77,6 +84,7 @@ namespace Math.Matrix
 
             return new(1, 0, 0, 0, cos, sin, 0, -sin, cos);
         }
+
         public static Matrix3x3 CreateRotationY(float angle)
         {
             float cos = MathUtils.Cos(angle);
@@ -84,6 +92,7 @@ namespace Math.Matrix
 
             return new(cos, 0, -sin, 0, 1, 0, sin, 0, cos);
         }
+
         public static Matrix3x3 CreateRotationZ(float angle)
         {
             float cos = MathUtils.Cos(angle);
@@ -108,6 +117,7 @@ namespace Math.Matrix
 
             return new(m11, m12, m13, m21, m22, m23, m31, m32, m33);
         }
+
         public static Vector3 operator * (Matrix3x3 m, Vector3 v) 
         {
             float v1 = m.M11 * v.X + m.M12 * v.Y + m.M13 * v.Z;
@@ -116,24 +126,7 @@ namespace Math.Matrix
 
             return new(v1, v2, v3);
         }
-        public static bool operator == (Matrix3x3 a, Matrix3x3 b) =>
-            a.M11 == b.M11 && a.M12 == b.M12 && a.M13 == b.M13 &&
-            a.M21 == b.M21 && a.M22 == b.M22 && a.M23 == b.M23 &&
-            a.M31 == b.M31 && a.M32 == b.M32 && a.M33 == b.M33;
-        public static bool operator != (Matrix3x3 a, Matrix3x3 b) => !(a == b);
 
-        public bool Equals(Matrix3x3 other) => this == other;
-        public override bool Equals(object obj) => obj is Matrix3x3 other && Equals(other);
-        public override int GetHashCode()
-        {
-            var hash = new HashCode();
-
-            hash.Add(M11); hash.Add(M12); hash.Add(M13);
-            hash.Add(M21); hash.Add(M22); hash.Add(M23);
-            hash.Add(M31); hash.Add(M32); hash.Add(M33);
-
-            return hash.ToHashCode();
-        }
         public override string ToString() => $"[{M11}, {M12}, {M13}] [{M21}, {M22}, {M23}] [{M31}, {M32}, {M33}]";
     }
 }

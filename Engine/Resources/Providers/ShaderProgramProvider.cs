@@ -5,19 +5,9 @@ using Engine.Events;
 
 namespace Engine.Resources.Providers
 {
-    public class ShaderProgramProvider : IResourceProvider<ShaderProgram>
+    public class ShaderProgramProvider(ITextLoader textLoader, IJsonLoader jsonLoader, string basePath) : IResourceProvider<ShaderProgram>
     {
-        private readonly ITextLoader textLoader;
-        private readonly IJsonLoader jsonLoader;
-        private readonly string basePath;
-        private readonly Dictionary<string, ShaderProgram> cache = new();
-
-        public ShaderProgramProvider(ITextLoader textLoader, IJsonLoader jsonLoader, string basePath)
-        {
-            this.textLoader = textLoader;
-            this.jsonLoader = jsonLoader;
-            this.basePath = basePath;
-        }
+        private readonly Dictionary<string, ShaderProgram> cache = [];
 
         public ShaderProgram LoadResource(string key)
         {
@@ -36,14 +26,9 @@ namespace Engine.Resources.Providers
             var hlslPath = Path.Combine(basePath, metaData.ShaderKey);
             var sourceCode = textLoader.LoadText(hlslPath);
 
-            var data = new ShaderData { SourceCode = sourceCode };
+            var data = new ShaderData(sourceCode);
 
-            var program = new ShaderProgram
-            {
-                Key = key,
-                Data = data,
-                MetaData = metaData
-            };
+            var program = new ShaderProgram(key, data, metaData);
 
             cache[key] = program;
 

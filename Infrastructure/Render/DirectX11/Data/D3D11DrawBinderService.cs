@@ -1,10 +1,14 @@
 ﻿using Core.Render.Data.Buffers;
 using Core.Render.Data.Materials;
 using Core.Render.Data.Shaders;
+using Core.Render.States.SamplerStates;
+using Core.Resources.Data.Geometries;
+using Infrastructure.Render.DirectX11.Adapters;
 using Infrastructure.Render.DirectX11.Data.Buffers;
 using Infrastructure.Render.DirectX11.Data.Materials;
 using Infrastructure.Render.DirectX11.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Textures;
+using Infrastructure.Render.DirectX11.States.SamplerStates;
 using Math.Utilities;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -15,18 +19,24 @@ namespace Infrastructure.Render.DirectX11.Data
     {
         private readonly ID3D11DeviceContext context;
         private readonly IBufferFactory bufferFactory;
+        private readonly ISamplerStateFactory samplerFactory;
 
         private readonly ID3D11ShaderResourceView[] textureSlotCache = new ID3D11ShaderResourceView[8];
+        private readonly ID3D11SamplerState[] samplerSlotCache = new ID3D11SamplerState[8];
 
         private D3D11ShaderProgram activeShader;
         private ID3D11Buffer activeVertexBuffer;
         private ID3D11Buffer activeIndexBuffer;
         private PrimitiveTopology? activeTopology;
 
-        public D3D11DrawBinderService(ID3D11DeviceContext context, IBufferFactory bufferFactory)
+        public D3D11DrawBinderService(
+            ID3D11DeviceContext context,
+            IBufferFactory bufferFactory,
+            ISamplerStateFactory samplerFactory)
         {
             this.context = context ?? throw new ArgumentNullException(nameof(context));
             this.bufferFactory = bufferFactory ?? throw new ArgumentNullException(nameof(bufferFactory));
+            this.samplerFactory = samplerFactory ?? throw new ArgumentNullException(nameof(samplerFactory));
         }
 
         public bool PrepareDraw(
@@ -48,6 +58,7 @@ namespace Infrastructure.Render.DirectX11.Data
             BindShader(dxShader);
             BindConstantBuffer(dxShader);
             BindTextures(dxMaterial, dxShader);
+            BindSamplers(dxShader);
 
             return true;
         }
@@ -86,12 +97,6 @@ namespace Infrastructure.Render.DirectX11.Data
                 context.PSSetShader(shader.PixelShader);
                 context.IASetInputLayout(shader.InputLayout);
                 activeShader = shader;
-            }
-
-            if (activeTopology != PrimitiveTopology.TriangleList)
-            {
-                context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
-                activeTopology = PrimitiveTopology.TriangleList;
             }
         }
 
@@ -138,7 +143,7 @@ namespace Infrastructure.Render.DirectX11.Data
                     if (texture == null)
                         continue;
 
-                    if(texture is D3D11Texture tex)
+                    if (texture is D3D11Texture tex)
                         textureSlotCache[slot] = tex.ShaderResourceView;
 
                     maxSlot = (int)MathUtils.Max(maxSlot, slot + 1);
@@ -149,6 +154,47 @@ namespace Infrastructure.Render.DirectX11.Data
             {
                 context.PSSetShaderResources(0, (uint)maxSlot, textureSlotCache);
                 Array.Clear(textureSlotCache, 0, maxSlot);
+            }
+        }
+
+        private void BindSamplers(D3D11ShaderProgram shader)
+        {
+            var boundSamplers = shader.GetBoundSamplers();
+            if (boundSamplers.IsEmpty)
+                return;
+
+            int maxSlot = 0;
+
+            for (int slot = 0; slot < boundSamplers.Length; slot++)
+            {
+                var samplerDesc = boundSamplers[slot];
+                if (!samplerDesc.HasValue)
+                    continue;
+
+                var iSampler = samplerFactory.CreateSamplerState(samplerDesc.Value);
+
+                if (iSampler is D3D11SamplerState dxSampler && dxSampler.State != null)
+                {
+                    samplerSlotCache[slot] = dxSampler.State;
+                    maxSlot = (int)MathUtils.Max(maxSlot, slot + 1);
+                }
+            }
+
+            if (maxSlot > 0)
+            {
+                context.PSSetSamplers(0, (uint)maxSlot, samplerSlotCache);
+                Array.Clear(samplerSlotCache, 0, maxSlot);
+            }
+        }
+
+        public void BindTopology(RenderPrimitiveTopology topology)
+        {
+            var dxTopology = D3D11PrimitiveTopologyAdapter.ToD3D11PrimitiveTopology(topology);
+
+            if (activeTopology != dxTopology)
+            {
+                context.IASetPrimitiveTopology(dxTopology);
+                activeTopology = dxTopology;
             }
         }
 

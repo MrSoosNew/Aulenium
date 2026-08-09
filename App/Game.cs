@@ -1,9 +1,10 @@
 ﻿using App.Engine.ECS.Components;
 using App.Engine.ECS.Systems;
 using App.Engine.Input;
+using App.Engine.Inputs;
 using App.Engine.Time;
-using Core.ECS.Components;
-using Core.ECS.Components.Types;
+using Content.ECS.Components;
+using Core.ECS.Entities;
 using Core.ECS.Worlds;
 using Core.Host;
 using Core.Render.Frame;
@@ -23,7 +24,7 @@ namespace App
     public class Game : IDisposable
     {
         private readonly GameLoop gameLoop;
-        private readonly IInputService inputService;
+        private readonly InputService inputService;
         private readonly ITimeService timeService;
         private readonly IEngineHost engineHost;
 
@@ -142,12 +143,11 @@ namespace App
         {
             CreateCamera(new Vector3(0, 0, -3));
 
-            CreateMeshRenderer("cube.obj", "mesh_rough_material.json", new Vector3(4, 0, -4), Vector3.One);
-            CreateMeshRenderer("cube.obj", "mesh_semirough_material.json", new Vector3(-4, 0, -4), Vector3.One);
-            CreateMeshRenderer("cube.obj", "mesh_semimetal_material.json", new Vector3(-4, 0, 4), Vector3.One);
-            CreateMeshRenderer("cube.obj", "mesh_metal_material.json", new Vector3(4, 0, 4), Vector3.One);
-
-            CreateMeshRenderer("cube.obj", "mesh_medium_material.json", new Vector3(0, -1.5f, 0), new Vector3(10, 0.5f, 10));
+            CreateMeshRenderer("cube.json", "mesh_rough_material.json", new Vector3(4, 0, -4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_semirough_material.json", new Vector3(-4, 0, -4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_semimetal_material.json", new Vector3(-4, 0, 4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_metal_material.json", new Vector3(4, 0, 4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", new Vector3(0, -1.5f, 0), new Vector3(10, 0.5f, 10));
 
             CreatePointLight("light_point_material.json", new Vector3(0, 3, -8), ColorHDR.Yellow, 4f, 20);
             CreatePointLight("light_point_material.json", new Vector3(0, 3, 8), ColorHDR.Purple, 4f, 20);
@@ -160,7 +160,8 @@ namespace App
             CreatePanoramaBackground("background_panorama_material.json", Vector3.Zero, 20);
 
             // CreateSpotLight("light_spot_material.json", new Vector3(0, 3, -2), ColorHDR.White, 10f, 20);
-            // CreateDebug("debug_material.json", DebugMode.PBR);
+            
+            //CreateDebug("debug_material.json", DebugMode.Normal);
         }
 
         public EntityId CreateCamera(
@@ -187,7 +188,7 @@ namespace App
         {
             return ActiveWorld.CreateEntityWithBuilder()
                 .With(new Transform(position, Quaternion.Identity, scale))
-                .With(WorldTransform.Default())
+                .With(new WorldTransform(Matrix4x4.Identity))
                 .With(new MeshRenderer(meshKey))
                 .With(new MaterialRenderer(materialKey))
                 .Build();

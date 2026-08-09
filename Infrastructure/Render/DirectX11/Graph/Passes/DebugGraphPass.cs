@@ -1,9 +1,9 @@
-﻿using System.Runtime.InteropServices;
-using Core.Render.Frame;
+﻿using Core.Render.Frame;
 using Core.Render.Graph;
-using Core.Render.States;
-using Engine.Events;
+using Core.Render.States.RenderStates;
+using Core.Render.States.SamplerStates;
 using Engine.Render.Graph;
+using System.Runtime.InteropServices;
 
 namespace Infrastructure.Render.DirectX11.Graph.Passes
 {
@@ -28,12 +28,14 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         public void Setup(IGraphBuilder builder)
         {
-            albedoHandle = builder.Read(builder.CreateTransientTexture(RenderGraphResources.GBufferAlbedo, default));
-            normalHandle = builder.Read(builder.CreateTransientTexture(RenderGraphResources.GBufferNormal, default));
-            pbrHandle = builder.Read(builder.CreateTransientTexture(RenderGraphResources.GBufferPBR, default));
-            depthHandle = builder.Read(builder.ImportExternalTexture(RenderGraphResources.DepthTarget, default));
+            albedoHandle = builder.Read(builder.GetTransientTexture("Albedo"));
+            normalHandle = builder.Read(builder.GetTransientTexture("Normal"));
+            pbrHandle = builder.Read(builder.GetTransientTexture("PBR"));
+            depthHandle = builder.Read(builder.GetExternalTexture(RenderGraphResources.DepthTarget));
 
-            mainTargetHandle = builder.Write(builder.ImportExternalTexture(RenderGraphResources.MainTarget, default));
+            mainTargetHandle = builder.Write(builder.GetExternalTexture(RenderGraphResources.MainTarget));
+
+            builder.NeverCull();
         }
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
@@ -50,17 +52,14 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             var depthTex = context.GetTexture(depthHandle);
             var mainTarget = context.GetTexture(mainTargetHandle);
 
-            renderer.SetRasterizerState(DefaultState.CullNone);
-            renderer.SetRenderTarget(mainTarget, null);
+            renderer.SetRasterizerState(DefaultRenderState.CullNone);
+            renderer.SetColorTargetOnly(mainTarget);
             renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
 
             foreach (var command in effectCommands)
             {
                 if (command.Material?.ShaderProgram == null || command.VertexBuffer == null)
-                {
-                    SystemEventService.Instance.Warning("Пропуск: Material, ShaderProgram или VertexBuffer равен null", EventCategory.Rendering, "DebugPass.Execute");
                     continue;
-                }
 
                 var shader = command.Material.ShaderProgram;
 
@@ -72,18 +71,17 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
                     Padding = 0
                 };
 
-                shader.ResetBufferWriter();
                 shader.SetConstants(constants);
 
-                shader.SetTexture("GBufferAlbedo", albedoTex);
-                shader.SetTexture("GBufferNormal", normalTex);
-                shader.SetTexture("GBufferPBR", pbrTex);
-                shader.SetTexture("DepthBuffer", depthTex);
+                shader.SetTexture(0, albedoTex);
+                shader.SetTexture(1, normalTex);
+                shader.SetTexture(2, pbrTex);
+                shader.SetTexture(3, depthTex);
+
+                shader.SetSampler(0, DefaultSamplerStates.AnisotropicWrap);
 
                 renderer.Draw(command.VertexBuffer, shader, command.Material);
             }
-
-            renderer.ResetRasterizerState();
         }
 
         private static int MapDebugMode(DebugMode mode)

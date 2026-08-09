@@ -4,40 +4,77 @@ using Math.Vectors;
 
 namespace Core.Resources.Data.Lights
 {
-    public struct SpotLightData
+    public readonly record struct SpotLightData
     {
-        public Vector3 Position { get; set; }
-        public Vector3 Direction { get; set; }
-        public ColorHDR Color { get; set; }
-        public float Intensity { get; set; }
-        public float Range { get; set; }
-        public float InnerAngle { get; set; }
-        public float OuterAngle { get; set; }
-
+        public readonly Vector3 Position;
+        public readonly Vector3 Direction;
+        public readonly ColorHDR Color;
+        public readonly float Intensity;
+        public readonly float Range;
+        public readonly float InnerAngle;
+        public readonly float OuterAngle;
         public readonly float InnerCos => MathUtils.Cos(InnerAngle * MathUtils.DegToRad);
         public readonly float OuterCos => MathUtils.Cos(OuterAngle * MathUtils.DegToRad);
+
+        public SpotLightData(Vector3 position, Vector3 direction, ColorHDR color, float intensity, float range, float innerAngle, float outerAngle)
+        {
+            Position = position;
+            Direction = direction;
+            Color = color;
+            Intensity = intensity;
+            Range = range;
+            InnerAngle = innerAngle;
+            OuterAngle = outerAngle;
+        }
     }
 
-    public struct PointLightData
+    public readonly record struct PointLightData
     {
-        public Vector3 Position { get; set; }
-        public ColorHDR Color { get; set; }
-        public float Intensity { get; set; }
-        public float Range { get; set; }
+        public readonly Vector3 Position;
+        public readonly ColorHDR Color;
+        public readonly float Intensity;
+        public readonly float Range;
+
+        public PointLightData(Vector3 position, ColorHDR color, float intensity, float range)
+        {
+            Position = position;
+            Color = color;
+            Intensity = intensity;
+            Range = range;
+        }
     }
 
-    public struct AmbientLightData
+    public readonly record struct AmbientLightData
     {
-        public ColorHDR Color { get; set; }
-        public float Intensity { get; set; }
-        public float Range { get; set; }
+        public readonly Vector3 Position;
+        public readonly ColorHDR Color;
+        public readonly float Intensity;
+        public readonly float Range;
+
+        public AmbientLightData(Vector3 position, ColorHDR color, float intensity, float range)
+        {
+            Position= position;
+            Color = color;
+            Intensity = intensity;
+            Range = range;
+        }
     }
 
-    public struct DirectionalLightData
+    public readonly record struct DirectionalLightData
     {
-        public Vector3 Direction { get; set; }
-        public ColorHDR Color { get; set; }
-        public float Intensity { get; set; }
-        public float Range { get; set; }
+        public readonly Vector3 Position;
+        public readonly Vector3 Direction;
+        public readonly ColorHDR Color;
+        public readonly float Intensity;
+        public readonly float Range;
+
+        public DirectionalLightData(Vector3 position, Vector3 direction, ColorHDR color, float intensity, float range)
+        {
+            Position = position;
+            Direction = direction;
+            Color = color;
+            Intensity = intensity;
+            Range = range;
+        }
     }
 }

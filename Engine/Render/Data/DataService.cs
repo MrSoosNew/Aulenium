@@ -13,81 +13,38 @@ using Math.Color;
 
 namespace Engine.Render.Data
 {
-    public class DataService : IDataService
+    public class DataService(
+        IResourceService resourceService,
+        IBufferFactory bufferFactory,
+        ITextureFactory textureFactory,
+        IMaterialFactory materialFactory,
+        IShaderProgramFactory shaderFactory,
+        IMeshFactory meshFactory,
+        string cacheDirectory) : IDataService
     {
-        private readonly IResourceService resourceService;
-        private readonly IBufferFactory bufferFactory;
-        private readonly ITextureFactory textureFactory;
-        private readonly IMaterialFactory materialFactory;
-        private readonly IShaderProgramFactory shaderFactory;
-        private readonly IMeshFactory meshFactory;
-        private readonly string cacheDirectory;
-
         private IBuffer fullscreenTriangleBuffer;
         private ITexture defaultAlbedoTexture;
         private ITexture defaultNormalTexture;
 
-        private readonly Dictionary<string, ITexture> textures = new();
-        private readonly Dictionary<string, IMaterial> materials = new();
-        private readonly Dictionary<string, IMesh> meshes = new();
-        private readonly Dictionary<string, IShaderProgram> shaderPrograms = new();
+        private readonly Dictionary<string, ITexture> textures = [];
+        private readonly Dictionary<string, IMaterial> materials = [];
+        private readonly Dictionary<string, IMesh> meshes = [];
+        private readonly Dictionary<string, IShaderProgram> shaderPrograms = [];
 
-        public DataService(
-            IResourceService resourceService,
-            IBufferFactory bufferFactory,
-            ITextureFactory textureFactory,
-            IMaterialFactory materialFactory,
-            IShaderProgramFactory shaderFactory,
-            IMeshFactory meshFactory,
-            string cacheDirectory)
-        {
-            this.resourceService = resourceService;
-            this.bufferFactory = bufferFactory;
-            this.textureFactory = textureFactory;
-            this.materialFactory = materialFactory;
-            this.meshFactory = meshFactory;
-            this.shaderFactory = shaderFactory;
-            this.cacheDirectory = cacheDirectory;
-        }
-
-        public IMesh GetRenderMesh(string meshKey)
+        public IMesh GetMesh(string meshKey)
         {
             if (!meshes.TryGetValue(meshKey, out var renderMesh))
             {
-                var rawMesh = resourceService.GetResource<Mesh>(meshKey);
+                var mesh = resourceService.GetResource<Mesh>(meshKey);
 
-                var processedData = meshFactory.ProcessMeshData(rawMesh.Data);
+                var vb = bufferFactory.CreateVertexBuffer(mesh.Data.Vertices);
+                var ib = bufferFactory.CreateIndexBuffer(mesh.Data.Indices);
+                renderMesh = meshFactory.CreateRenderMesh(vb, ib, mesh.MetaData.Topology);
 
-                var vb = bufferFactory.CreateVertexBuffer(processedData.Vertices);
-                var ib = bufferFactory.CreateIndexBuffer(processedData.Indices);
-
-                renderMesh = meshFactory.CreateRenderMesh(vb, ib);
                 meshes[meshKey] = renderMesh;
             }
 
             return renderMesh;
-        }
-
-        public ITexture GetTexture(string textureKey)
-        {
-            if (!textures.TryGetValue(textureKey, out var texture))
-            {
-                var resource = resourceService.GetResource<Texture>(textureKey);
-
-                var desc = new TextureDescription(
-                    Width: resource.Data.Width,
-                    Height: resource.Data.Height,
-                    Format: resource.MetaData.Format,
-                    Dimension: resource.MetaData.Dimension,
-                    BindFlags: TextureBindFlags.ShaderResource,
-                    MipLevels: resource.MetaData.MipLevels
-                );
-
-                texture = textureFactory.CreateTexture(desc, resource.Data.Pixels);
-                textures[textureKey] = texture;
-            }
-
-            return texture;
         }
 
         public IShaderProgram GetShaderProgram(string shaderProgramKey)
@@ -125,6 +82,30 @@ namespace Engine.Render.Data
             }
 
             return material;
+        }
+
+        private ITexture GetTexture(string textureKey)
+        {
+            if (!textures.TryGetValue(textureKey, out var texture))
+            {
+                var resource = resourceService.GetResource<Texture>(textureKey);
+
+                var desc = new TextureDescription(
+                    resource.Data.Width,
+                    resource.Data.Height,
+                    1,
+                    1,
+                    TextureClearValue.None,
+                    resource.MetaData.Format,
+                    resource.MetaData.Dimension,
+                    TextureBindFlags.ShaderResource | TextureBindFlags.RenderTarget,
+                    resource.MetaData.MipLevels);
+
+                texture = textureFactory.CreateTexture(desc, resource.Data.Pixels);
+                textures[textureKey] = texture;
+            }
+
+            return texture;
         }
 
         public IBuffer GetFullscreenTriangleBuffer()

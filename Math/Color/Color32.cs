@@ -3,7 +3,7 @@ using Math.Vectors;
 
 namespace Math.Color
 {
-    public readonly struct Color32
+    public readonly record struct Color32
     {
         public readonly byte R;
         public readonly byte G;
@@ -16,6 +16,11 @@ namespace Math.Color
             G = g; 
             B = b; 
             A = a;
+        }
+
+        public byte[] ToArray()
+        {
+            return [R, G, B, A];
         }
 
         public ColorHDR ToColorHDR()
@@ -38,11 +43,11 @@ namespace Math.Color
             return $"R: {R}, G: {G}, B: {B}, A: {A}";
         }
 
-        public static Color32 White => new Color32(255, 255, 255, 255);
-        public static Color32 Black => new Color32(0, 0, 0, 255);
-        public static Color32 Red => new Color32(255, 0, 0, 255);
-        public static Color32 Green => new Color32(0, 255, 0, 255);
-        public static Color32 Blue => new Color32(0, 0, 255, 255);
+        public static Color32 White => new(255, 255, 255, 255);
+        public static Color32 Black => new(0, 0, 0, 255);
+        public static Color32 Red => new(255, 0, 0, 255);
+        public static Color32 Green => new(0, 255, 0, 255);
+        public static Color32 Blue => new(0, 0, 255, 255);
 
         public static Color32 FromColorHDR(ColorHDR color)
         {

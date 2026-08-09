@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.Render.Frame;
 using Math.Matrix;
 using Math.Vectors;

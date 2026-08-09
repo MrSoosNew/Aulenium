@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -22,8 +22,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             if (fullscreenBuffer == null)
                 return;
 
-            foreach (var (id, transform, light, renderMat) in database.Query<Transform, DirectionalLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, DirectionalLight, MaterialRenderer>())
             {
+                var trans = database.GetComponent<Transform>(id);
+                var light = database.GetComponent<DirectionalLight>(id);
+                var renderMat = database.GetComponent<MaterialRenderer>(id);
+
                 string materialKey = renderMat.MaterialKey;
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
@@ -37,13 +41,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 if (material == null)
                     continue;
 
-                var lightData = new DirectionalLightData
-                {
-                    Direction = transform.Rotation.Forward.Normalized(),
-                    Color = light.Color,
-                    Intensity = light.Intensity,
-                    Range = light.Range
-                };
+                var lightData = new DirectionalLightData(
+                    trans.Position, 
+                    trans.Rotation.Forward.Normalized(), 
+                    light.Color, 
+                    light.Intensity, 
+                    light.Range);
 
                 frameStorage.DirectionalLightCommands.Add(new DirectionalLightCommand(fullscreenBuffer, material, lightData));
             }

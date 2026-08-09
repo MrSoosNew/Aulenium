@@ -3,7 +3,7 @@ using Math.Utilities;
 
 namespace Math.Vectors
 {
-    public readonly struct Vector3 : IEquatable<Vector3>
+    public readonly record struct Vector3
     {
         public readonly float X;
         public readonly float Y;
@@ -15,6 +15,7 @@ namespace Math.Vectors
             Y = y;
             Z = z;
         }
+
         public Vector3(float value)
         {
             X = value;
@@ -23,13 +24,16 @@ namespace Math.Vectors
         }
 
         public float Length() => MathUtils.Sqrt(LengthSquared());
+
         public float LengthSquared() => X * X + Y * Y + Z * Z;
+
         public Vector3 Normalized()
         {
             var vectorLength = Length();
 
             return vectorLength > MathUtils.Epsilon ? this / vectorLength : Zero;
         }
+
         public float GetAxis(int axis)
         {
             return axis switch
@@ -42,14 +46,21 @@ namespace Math.Vectors
         }
 
         public static Vector3 Zero => new(0, 0, 0);
+
         public static Vector3 One => new(1, 1, 1);
+
         public static Vector3 UnitX => new(1, 0, 0);
+
         public static Vector3 UnitY => new(0, 1, 0);
+
         public static Vector3 UnitZ => new(0, 0, 1);
+
         public static Vector3 Up => UnitY;
+
         public static Vector3 Forward => UnitZ;
 
         public static float Dot(Vector3 a, Vector3 b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+
         public static Vector3 Cross(Vector3 a, Vector3 b) 
         {
             float x = a.Y * b.Z - a.Z * b.Y;
@@ -58,12 +69,19 @@ namespace Math.Vectors
 
             return new(x, y, z);
         }
+
         public static float Distance(Vector3 a, Vector3 b) => (a - b).Length();
+
         public static float DistanceSquared(Vector3 a, Vector3 b) => (a - b).LengthSquared();
+
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => new(MathUtils.Lerp(a.X, b.X, t), MathUtils.Lerp(a.Y, b.Y, t), MathUtils.Lerp(a.Z, b.Z, t));
+        
         public static Vector3 Clamp(Vector3 value, Vector3 min, Vector3 max) => new(MathUtils.Clamp(value.X, min.X, max.X), MathUtils.Clamp(value.Y, min.Y, max.Y), MathUtils.Clamp(value.Z, min.Z, max.Z));
+        
         public static Vector3 Min(Vector3 a, Vector3 b) => new(MathUtils.Min(a.X, b.X), MathUtils.Min(a.Y, b.Y), MathUtils.Min(a.Z, b.Z));
+        
         public static Vector3 Max(Vector3 a, Vector3 b) => new(MathUtils.Max(a.X, b.X), MathUtils.Max(a.Y, b.Y), MathUtils.Max(a.Z, b.Z));
+        
         public static Vector3 Transform(Vector3 value, Quaternion rotation)
         {
             float x2 = rotation.X + rotation.X;
@@ -88,24 +106,25 @@ namespace Math.Vectors
         }
 
         public static Vector3 operator + (Vector3 a, Vector3 b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+
         public static Vector3 operator - (Vector3 a, Vector3 b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+
         public static Vector3 operator * (Vector3 a, float s) => new(a.X * s, a.Y * s, a.Z * s);
+
         public static Vector3 operator * (float s, Vector3 a) => new(a.X * s, a.Y * s, a.Z * s);
+
         public static Vector3 operator / (Vector3 a, float s)
         {
-            if (s == 0f) return Zero;
+            if (s == 0f) 
+                return Zero;
 
             float inv = 1f / s;
 
             return new(a.X * inv, a.Y * inv, a.Z * inv);
         }
-        public static Vector3 operator - (Vector3 a) => new(-a.X, -a.Y, -a.Z);
-        public static bool operator == (Vector3 a, Vector3 b) => a.X == b.X && a.Y == b.Y && a.Z == b.Z;
-        public static bool operator != (Vector3 a, Vector3 b) => !(a == b);
 
-        public bool Equals(Vector3 other) => X == other.X && Y == other.Y && Z == other.Z;
-        public override bool Equals(object obj) => obj is Vector3 other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(X, Y, Z);
+        public static Vector3 operator - (Vector3 a) => new(-a.X, -a.Y, -a.Z);
+        
         public override string ToString() => $"({X}, {Y}, {Z})";
     }
 }

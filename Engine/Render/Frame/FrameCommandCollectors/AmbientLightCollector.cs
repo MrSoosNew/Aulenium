@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -22,8 +22,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             if (fullscreenBuffer == null)
                 return;
 
-            foreach (var (id, _, light, renderMat) in database.Query<Transform, AmbientLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, AmbientLight, MaterialRenderer>())
             {
+                var trans = database.GetComponent<Transform>(id);
+                var light = database.GetComponent<AmbientLight>(id);
+                var renderMat = database.GetComponent<MaterialRenderer>(id);
+
                 string materialKey = renderMat.MaterialKey;
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
@@ -37,12 +41,11 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 if (material == null)
                     continue;
 
-                var lightData = new AmbientLightData
-                {
-                    Color = light.Color,
-                    Intensity = light.Intensity,
-                    Range = light.Range
-                };
+                var lightData = new AmbientLightData(
+                    trans.Position, 
+                    light.Color, 
+                    light.Intensity, 
+                    light.Range);
 
                 frameStorage.AmbientLightCommands.Add(new AmbientLightCommand(fullscreenBuffer, material, lightData));
             }

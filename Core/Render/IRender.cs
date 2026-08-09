@@ -4,7 +4,8 @@ using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
 using Core.Render.Frame;
-using Core.Render.States;
+using Core.Render.States.RenderStates;
+using Core.Resources.Data.Geometries;
 using Math.Color;
 
 namespace Core.Render
@@ -27,14 +28,17 @@ namespace Core.Render
             IBuffer vertexBuffer,
             IBuffer indexBuffer,
             IShaderProgram shader,
-            IMaterial material);
+            IMaterial material,
+            RenderPrimitiveTopology topology);
         public void Draw(
             IBuffer vertexBuffer,
             IShaderProgram shader,
             IMaterial material);
 
-        public void SetRenderTarget(ITexture target, ITexture depthTarget = null);
-        public void SetRenderTargets(ITexture[] targets, ITexture depthTarget);
+        public void SetColorTargetOnly(ITexture target);
+        public void SetDepthTargetOnly(ITexture depthTarget);
+        public void SetColorAndDepthTarget(ITexture target, ITexture depthTarget);
+        public void SetColorsAndDepthTargets(ITexture[] targets, ITexture depthTarget);
         public void SetViewport(int x, int y, int width, int height);
         public void SetRasterizerState(RasterizerStateDescription description);
         public void SetBlendState(BlendStateDescription description);
@@ -42,9 +46,10 @@ namespace Core.Render
         public void ResetRasterizerState();
         public void ResetBlendState();
         public void ResetDepthStencilState();
+        public void ResetRenderStates();
 
-        public void ClearRenderTarget(ITexture target, ColorHDR color);
+        public void ClearColorTarget(ITexture target, ColorHDR color);
         public void ClearRenderTargets(ITexture[] targets, ColorHDR color);
-        public void ClearDepthBuffer(ITexture depthTarget, float depth = 1.0f);
+        public void ClearDepthTarget(ITexture depthTarget, float depth = 1.0f);
     }
 }

@@ -3,19 +3,35 @@ using Math.Vectors;
 
 namespace Core.Resources.Data.Environments
 {
-    public struct BackgroundGradientData
+    public readonly record struct BackgroundGradientData
     {
-        public ColorHDR TopColor;
-        public ColorHDR BottomColor;
-        public Vector3 Position;
-        public float Range;
-        public float Smoothness;
-        public float Offset;
+        public readonly ColorHDR TopColor;
+        public readonly ColorHDR BottomColor;
+        public readonly Vector3 Position;
+        public readonly float Range;
+        public readonly float Smoothness;
+        public readonly float Offset;
+
+        public BackgroundGradientData(ColorHDR topColor, ColorHDR bottomColor, Vector3 position, float range, float smoothness, float offset)
+        {
+            TopColor = topColor;
+            BottomColor = bottomColor;
+            Position = position;
+            Range = range;
+            Smoothness = smoothness;
+            Offset = offset;
+        }
     }
 
-    public struct BackgroundCubemapData
+    public readonly record struct BackgroundCubemapData
     {
-        public Vector3 Position;
-        public float Range;
+        public readonly Vector3 Position;
+        public readonly float Range;
+
+        public BackgroundCubemapData(Vector3 position, float range)
+        {
+            Position = position;
+            Range = range;
+        }
     }
 }

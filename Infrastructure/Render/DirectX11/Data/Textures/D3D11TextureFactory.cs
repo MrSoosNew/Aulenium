@@ -20,10 +20,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
         public ITexture CreateTexture(in TextureDescription desc, byte[] initialPixels = null)
         {
             if (desc.Width <= 0 || desc.Height <= 0)
-            {
-                throw new ArgumentException(
-                    $"[D3D11TextureFactory] Размеры текстуры должны быть больше нуля ({desc.Width}x{desc.Height}).");
-            }
+                throw new ArgumentException($"Размеры текстуры должны быть больше нуля ({desc.Width}x{desc.Height})");
 
             bool isDepth = desc.BindFlags.HasFlag(TextureBindFlags.DepthStencil);
             bool isAutoMips = desc.MipLevels == 0;
@@ -35,8 +32,11 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
 
             if (isAutoMips)
             {
-                bindFlags |= BindFlags.RenderTarget | BindFlags.ShaderResource;
+                bindFlags |= BindFlags.ShaderResource;
                 miscFlags |= ResourceOptionFlags.GenerateMips;
+
+                if (!isDepth)
+                    bindFlags |= BindFlags.RenderTarget;
             }
 
             uint mipLevels = isAutoMips ? 0u : (uint)desc.MipLevels;
@@ -93,16 +93,17 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
         public ITexture CreateSolidColorTexture(Color32 color)
         {
             var desc = new TextureDescription(
-                Width: 1,
-                Height: 1,
-                Format: TextureFormat.Rgba32,
-                BindFlags: TextureBindFlags.ShaderResource,
-                MipLevels: 1
-            );
+                1, 
+                1, 
+                1, 
+                1, 
+                TextureClearValue.None, 
+                TextureFormat.Rgba32, 
+                TextureDimension.Texture2D, 
+                TextureBindFlags.ShaderResource, 
+                1);
 
-            var pixels = new byte[] { color.R, color.G, color.B, color.A };
-
-            return CreateTexture(desc, pixels);
+            return CreateTexture(desc, color.ToArray());
         }
 
         private ID3D11Texture2D CreateD3DTextureResource(Texture2DDescription texDesc, in TextureDescription desc, byte[] initialPixels, bool isAutoMips)

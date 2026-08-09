@@ -4,7 +4,7 @@ using Math.Vectors;
 
 namespace Math.Quaternions
 {
-    public readonly struct Quaternion : IEquatable<Quaternion>
+    public readonly record struct Quaternion
     {
         public readonly float X;
         public readonly float Y;
@@ -20,7 +20,9 @@ namespace Math.Quaternions
         }
 
         public float Length() => MathUtils.Sqrt(LengthSquared());
+
         public float LengthSquared() => X * X + Y * Y + Z * Z + W * W;
+
         public Quaternion Normalized()
         {
             float len = Length();
@@ -28,6 +30,7 @@ namespace Math.Quaternions
             return len > MathUtils.Epsilon ? this / len : Identity;
         }
         public Quaternion Conjugate() => new(-X, -Y, -Z, W);
+
         public Quaternion Inverse()
         {
             float lenSq = LengthSquared();
@@ -36,6 +39,7 @@ namespace Math.Quaternions
 
             return Conjugate() / lenSq;
         }
+
         public Vector3 RotateVector(Vector3 v)
         {
             var qv = new Quaternion(v.X, v.Y, v.Z, 0f);
@@ -66,19 +70,24 @@ namespace Math.Quaternions
         }
 
         public Vector3 Forward => RotateVector(new Vector3(0, 0, 1));
+
         public Vector3 Right => RotateVector(new Vector3(1, 0, 0));
+
         public Vector3 Up => RotateVector(new Vector3(0, 1, 0));
 
         public static Quaternion Zero => new(0, 0, 0, 0);
+
         public static Quaternion One => new(1, 1, 1, 1);
+
         public static Quaternion Identity => new(0, 0, 0, 1);
 
         public static Quaternion Lerp(Quaternion a, Quaternion b, float t)
         {
-            Quaternion quat = new Quaternion(MathUtils.Lerp(a.X, b.X, t), MathUtils.Lerp(a.Y, b.Y, t), MathUtils.Lerp(a.Z, b.Z, t), MathUtils.Lerp(a.W, b.W, t));
+            Quaternion quat = new(MathUtils.Lerp(a.X, b.X, t), MathUtils.Lerp(a.Y, b.Y, t), MathUtils.Lerp(a.Z, b.Z, t), MathUtils.Lerp(a.W, b.W, t));
 
             return quat;
         }
+
         public static Quaternion NormalizedLerp(Quaternion a, Quaternion b, float t)
         {
             Quaternion quat = Lerp(a, b, t);
@@ -86,6 +95,7 @@ namespace Math.Quaternions
 
             return quat;
         }
+
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
         {
             Quaternion quat;
@@ -187,28 +197,19 @@ namespace Math.Quaternions
 
             return new(x, y, z, w);
         }
+
         public static Quaternion operator *(Quaternion q, float s) => new(q.X * s, q.Y * s, q.Z * s, q.W * s);
+
         public static Quaternion operator /(Quaternion q, float s)
         {
-            if (s == 0f) return Zero;
+            if (s == 0f) 
+                return Zero;
 
             float inv = 1f / s;
 
             return new(q.X * inv, q.Y * inv, q.Z * inv, q.W * inv);
         }
-        public static bool operator ==(Quaternion a, Quaternion b) => a.X == b.X && a.Y == b.Y && a.Z == b.Z && a.W == b.W;
-        public static bool operator !=(Quaternion a, Quaternion b) => !(a == b);
 
-        public bool Equals(Quaternion other) => this == other;
-        public override bool Equals(object obj) => obj is Quaternion other && Equals(other);
-        public override int GetHashCode()
-        {
-            var hash = new HashCode();
-
-            hash.Add(X); hash.Add(Y); hash.Add(Z); hash.Add(W);
-
-            return hash.ToHashCode();
-        }
         public override string ToString() => $"({X}, {Y}, {Z}, {W})";
     }
 }

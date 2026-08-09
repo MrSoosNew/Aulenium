@@ -1,6 +1,6 @@
 ﻿using Math.Vectors;
 
-namespace App.Engine.Input
+namespace App.Engine.Inputs
 {
     public enum EngineKey
     {

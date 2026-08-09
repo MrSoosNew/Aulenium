@@ -3,25 +3,28 @@ using Core.Render.Graph;
 
 namespace Engine.Render.Graph
 {
-    public class RenderGraphBuilder : IGraphBuilder
+    public class RenderGraphBuilder(RenderGraph graph, GraphNode node) : IGraphBuilder
     {
-        private readonly RenderGraph graph;
-        private readonly GraphNode currentNode;
-
-        public RenderGraphBuilder(RenderGraph graph, GraphNode node)
+        public TextureHandle CreateTransientTexture(string name, in TextureDescription description)
         {
-            this.graph = graph;
-            this.currentNode = node;
+            return graph.CreateTransientTexture(name, description);
+        }
+
+        public TextureHandle GetTransientTexture(string name)
+        {
+            return graph.GetTransientTexture(name);
         }
 
         public TextureHandle ImportExternalTexture(string name, ITexture externalTexture)
         {
-            return graph.GetOrImportExternalTexture(name, externalTexture);
+            ArgumentNullException.ThrowIfNull(externalTexture);
+
+            return graph.ImportExternalTexture(name, externalTexture);
         }
 
-        public TextureHandle CreateTransientTexture(string name, in TextureDescription description)
+        public TextureHandle GetExternalTexture(string name)
         {
-            return graph.GetOrCreateTransientTexture(name, description);
+            return graph.GetExternalTexture(name);
         }
 
         public TextureHandle Read(TextureHandle handle)
@@ -29,8 +32,7 @@ namespace Engine.Render.Graph
             if (!handle.IsValid)
                 return handle;
 
-            currentNode.Reads.Add(handle);
-
+            node.Reads.Add(handle);
             return handle;
         }
 
@@ -39,9 +41,13 @@ namespace Engine.Render.Graph
             if (!handle.IsValid)
                 return handle;
 
-            currentNode.Writes.Add(handle);
-
+            node.Writes.Add(handle);
             return handle;
+        }
+
+        public void NeverCull()
+        {
+            node.HasSideEffects = true;
         }
     }
 }

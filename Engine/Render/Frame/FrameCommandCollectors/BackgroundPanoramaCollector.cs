@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -22,8 +22,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             if (fullscreenBuffer == null)
                 return;
 
-            foreach (var (id, transform, cubemapComp, renderMat) in database.Query<Transform, BackgroundPanoramaRenderer, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, BackgroundPanoramaRenderer, MaterialRenderer>())
             {
+                var trans = database.GetComponent<Transform>(id);
+                var panoramaComp = database.GetComponent<BackgroundPanoramaRenderer>(id);
+                var renderMat = database.GetComponent<MaterialRenderer>(id);
+
                 string materialKey = renderMat.MaterialKey;
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
@@ -37,11 +41,9 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 if (material == null)
                     continue;
 
-                var data = new BackgroundCubemapData
-                {
-                    Position = transform.Position,
-                    Range = cubemapComp.Range
-                };
+                var data = new BackgroundCubemapData(
+                    trans.Position, 
+                    panoramaComp.Range);
 
                 frameStorage.BackgroundCubemapCommands.Add(new BackgroundPanoramaCommand(fullscreenBuffer, material, data));
             }

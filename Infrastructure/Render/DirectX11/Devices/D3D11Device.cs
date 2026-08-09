@@ -3,12 +3,17 @@ using Core.Render.Data.Materials;
 using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
+using Core.Render.States.RenderStates;
+using Core.Render.States.SamplerStates;
 using Core.Resources.Data.Textures;
 using Engine.Events;
 using Infrastructure.Render.DirectX11.Data.Materials;
 using Infrastructure.Render.DirectX11.Data.Meshes;
 using Infrastructure.Render.DirectX11.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Textures;
+using Infrastructure.Render.DirectX11.States.RenderStates;
+using Infrastructure.Render.DirectX11.States.SamplerStates;
+using Math.Color;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -22,8 +27,8 @@ namespace Infrastructure.Render.DirectX11.Devices
         private ID3D11Device device;
         private ID3D11DeviceContext deviceContext;
         private IDXGISwapChain1 swapChain;
-        private ITexture mainTarget;
-        private ITexture depthTarget;
+        private D3D11Texture mainTarget;
+        private D3D11Texture depthTarget;
         private int width, height;
 
         private readonly ITextureFactory textureFactory;
@@ -31,6 +36,8 @@ namespace Infrastructure.Render.DirectX11.Devices
         private readonly IMaterialFactory materialFactory;
         private readonly IShaderProgramFactory shaderFactory;
         private readonly IMeshFactory meshFactory;
+        private readonly ISamplerStateFactory samplerFactory;
+        private readonly IRenderStateFactory stateFactory;
         private readonly IShaderCompiler compiler;
 
         public ITextureFactory TextureFactory => textureFactory;
@@ -38,6 +45,8 @@ namespace Infrastructure.Render.DirectX11.Devices
         public IMaterialFactory MaterialFactory => materialFactory;
         public IShaderProgramFactory ShaderFactory => shaderFactory;
         public IMeshFactory MeshFactory => meshFactory;
+        public ISamplerStateFactory SamplerFactory => samplerFactory;
+        public IRenderStateFactory StateFactory => stateFactory;
 
         public ITexture MainTarget => mainTarget;
         public ITexture DepthTarget => depthTarget;
@@ -66,6 +75,8 @@ namespace Infrastructure.Render.DirectX11.Devices
             shaderFactory = new D3D11ShaderProgramFactory(device, BufferFactory, compiler);
             materialFactory = new D3D11MaterialFactory();
             meshFactory = new D3D11MeshFactory();
+            stateFactory = new D3D11StateFactory(device);
+            samplerFactory = new D3D11SamplerFactory(device);
 
             swapChain = CreateSwapChain(windowHandle, width, height);
             CreateSystemTargets(width, height);
@@ -101,24 +112,30 @@ namespace Infrastructure.Render.DirectX11.Devices
             var rtv = device.CreateRenderTargetView(backBuffer);
 
             var mainDesc = new TextureDescription(
-                Width: width,
-                Height: height,
-                Format: TextureFormat.Rgba32,
-                BindFlags: TextureBindFlags.RenderTarget,
-                MipLevels: 1
-            );
+                width, 
+                height, 
+                1, 
+                1,
+                TextureClearValue.ColorTarget(ColorHDR.Black), 
+                TextureFormat.Rgba32, 
+                TextureDimension.Texture2D, 
+                TextureBindFlags.RenderTarget | TextureBindFlags.ShaderResource, 
+                1);
 
             mainTarget = new D3D11Texture(mainDesc, rtv: rtv);
 
             var depthDesc = new TextureDescription(
-                Width: width,
-                Height: height,
-                Format: TextureFormat.Depth24Stencil8,
-                BindFlags: TextureBindFlags.DepthStencil | TextureBindFlags.ShaderResource,
-                MipLevels: 1
-            );
+                width,
+                height,
+                1,
+                1,
+                TextureClearValue.DepthTarget(1.0f),
+                TextureFormat.Depth24Stencil8,
+                TextureDimension.Texture2D,
+                TextureBindFlags.DepthStencil | TextureBindFlags.ShaderResource,
+                1);
 
-            depthTarget = textureFactory.CreateTexture(depthDesc);
+            depthTarget = (D3D11Texture?)textureFactory.CreateTexture(depthDesc);
         }
 
         private void DisposeSystemTargets()
@@ -129,7 +146,7 @@ namespace Infrastructure.Render.DirectX11.Devices
 
         private void CreateDevice(IDXGIAdapter1 adapter)
         {
-            CreateDX11Device(adapter, new[] { D3D11FeatureLevel }, out device, out _, out deviceContext);
+            CreateDX11Device(adapter, [D3D11FeatureLevel], out device, out _, out deviceContext);
 
             if (Device == null || Context == null)
             {
@@ -176,7 +193,7 @@ namespace Infrastructure.Render.DirectX11.Devices
                     continue;
                 }
 
-                var result = CreateDX11Device(adapter, new[] { D3D11FeatureLevel }, out var testDevice, out var featureLevel, out var deviceContext);
+                var result = CreateDX11Device(adapter, [D3D11FeatureLevel], out var testDevice, out var featureLevel, out var deviceContext);
 
                 if (!result.Success)
                 {
@@ -187,10 +204,12 @@ namespace Infrastructure.Render.DirectX11.Devices
 
                 int score = 0;
                 bool isDiscrete = desc.DedicatedVideoMemory.Value > 0 && desc.DedicatedSystemMemory.Value == 0;
+                
                 if (isDiscrete) score += 10000;
                 if (desc.VendorId == 0x10DE) score += 5000;
                 if (desc.VendorId == 0x1002) score += 4000;
                 if (desc.VendorId == 0x8086) score += 3000;
+
                 score += (int)desc.DedicatedVideoMemory.Value / (1024 * 1024);
 
                 adapters.Add((adapter, desc, score));

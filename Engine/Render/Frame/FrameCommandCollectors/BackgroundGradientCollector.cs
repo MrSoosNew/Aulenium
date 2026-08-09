@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -22,8 +22,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             if (fullscreenBuffer == null)
                 return;
 
-            foreach (var (id, transform, gradientComp, renderMat) in database.Query<Transform, BackgroundGradientRenderer, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, BackgroundGradientRenderer, MaterialRenderer>())
             {
+                var trans = database.GetComponent<Transform>(id);
+                var gradientComp = database.GetComponent<BackgroundGradientRenderer>(id);
+                var renderMat = database.GetComponent<MaterialRenderer>(id);
+
                 string materialKey = renderMat.MaterialKey;
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
@@ -37,15 +41,13 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 if (material == null)
                     continue;
 
-                var data = new BackgroundGradientData
-                {
-                    TopColor = gradientComp.TopColor,
-                    BottomColor = gradientComp.BottomColor,
-                    Position = transform.Position,
-                    Range = gradientComp.Range,
-                    Smoothness = gradientComp.Smoothness,
-                    Offset = gradientComp.Offset
-                };
+                var data = new BackgroundGradientData(
+                    gradientComp.TopColor, 
+                    gradientComp.BottomColor, 
+                    trans.Position, 
+                    gradientComp.Range, 
+                    gradientComp.Smoothness, 
+                    gradientComp.Offset);
 
                 frameStorage.BackgroundGradientCommands.Add(new BackgroundGradientCommand(fullscreenBuffer, material, data));
             }

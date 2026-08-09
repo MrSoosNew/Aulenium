@@ -1,10 +1,12 @@
 ﻿using Core.Render.Data.Buffers;
+using Core.Resources.Data.Geometries;
 
 namespace Core.Render.Data.Meshes
 {
     public interface IMesh : IDisposable
     {
-        IBuffer VertexBuffer { get; }
-        IBuffer IndexBuffer { get; }
+        public IBuffer VertexBuffer { get; }
+        public IBuffer IndexBuffer { get; }
+        public RenderPrimitiveTopology PrimitiveTopology { get; }
     }
 }

@@ -12,12 +12,7 @@ namespace Infrastructure.Resources.Loaders
             using var image = Image.Load(path);
             byte[] pixels = ImageSharpAdapter.ConvertToEngineFormat(image, targetFormat);
 
-            return new TextureData
-            {
-                Pixels = pixels,
-                Width = image.Width,
-                Height = image.Height
-            };
+            return new TextureData(pixels, image.Width, image.Height);
         }
     }
 }

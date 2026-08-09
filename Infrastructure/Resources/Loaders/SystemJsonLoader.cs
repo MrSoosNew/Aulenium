@@ -21,7 +21,6 @@ namespace Infrastructure.Resources.Loaders
         public T LoadText<T>(string path)
         {
             var json = File.ReadAllText(path);
-
             return JsonSerializer.Deserialize<T>(json, options);
         }
     }

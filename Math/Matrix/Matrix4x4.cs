@@ -4,7 +4,7 @@ using Math.Vectors;
 
 namespace Math.Matrix
 {
-    public readonly struct Matrix4x4 : IEquatable<Matrix4x4>
+    public readonly record struct Matrix4x4
     {
         public readonly float M11, M12, M13, M14;
         public readonly float M21, M22, M23, M24;
@@ -38,11 +38,14 @@ namespace Math.Matrix
 
             return det1 - det2 + det3 - det4;
         }
+
         public Matrix4x4 Transpose() => new(M11, M21, M31, M41, M12, M22, M32, M42, M13, M23, M33, M43, M14, M24, M34, M44);
+
         public Matrix4x4 Inverse()
         {
             float det = Determinant();
-            if (MathUtils.Abs(det) < MathUtils.Epsilon) return Identity;
+            if (MathUtils.Abs(det) < MathUtils.Epsilon) 
+                return Identity;
 
             float invDet = 1f / det;
 
@@ -101,6 +104,7 @@ namespace Math.Matrix
 
             return new(x * invW, y * invW, z * invW);
         }
+
         public Vector3 TransformDirection(Vector3 v)
         {
             float x = v.X * M11 + v.Y * M21 + v.Z * M31;
@@ -109,6 +113,7 @@ namespace Math.Matrix
 
             return new(x, y, z);
         }
+
         public Vector3 TransformNormal(Vector3 v)
         {
             var m3 = new Matrix3x3(M11, M12, M13, M21, M22, M23, M31, M32, M33);
@@ -118,7 +123,9 @@ namespace Math.Matrix
         }
 
         public static Matrix4x4 Zero => new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
         public static Matrix4x4 One => new(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+
         public static Matrix4x4 Identity => new(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
 
         public static Matrix4x4 Lerp(Matrix4x4 a, Matrix4x4 b, float t)
@@ -145,8 +152,11 @@ namespace Math.Matrix
 
             return new(m11, m12, m13, m14, m21, m22, m23, m24, m31, m32, m33, m34, m41, m42, m43, m44);
         }
+
         public static Matrix4x4 CreateTranslation(Vector3 position) => new(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, position.X, position.Y, position.Z, 1);
+
         public static Matrix4x4 CreateScale(Vector3 scale) => new(scale.X, 0, 0, 0, 0, scale.Y, 0, 0, 0, 0, scale.Z, 0, 0, 0, 0, 1);
+
         public static Matrix4x4 CreateRotationX(float angle)
         {
             float cos = MathUtils.Cos(angle);
@@ -154,6 +164,7 @@ namespace Math.Matrix
 
             return new(1, 0, 0, 0, 0, cos, sin, 0, 0, -sin, cos, 0, 0, 0, 0, 1);
         }
+
         public static Matrix4x4 CreateRotationY(float angle)
         {
             float cos = MathUtils.Cos(angle);
@@ -161,6 +172,7 @@ namespace Math.Matrix
 
             return new(cos, 0, -sin, 0, 0, 1, 0, 0, sin, 0, cos, 0, 0, 0, 0, 1);
         }
+
         public static Matrix4x4 CreateRotationZ(float angle)
         {
             float cos = MathUtils.Cos(angle);
@@ -168,6 +180,7 @@ namespace Math.Matrix
 
             return new(cos, sin, 0, 0, -sin, cos, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
         }
+
         public static Matrix4x4 CreateLookAt(Vector3 eye, Vector3 target, Vector3 up)
         {
             Vector3 forward = (target - eye).Normalized();           // +Z
@@ -181,6 +194,7 @@ namespace Math.Matrix
                 -Vector3.Dot(right, eye), -Vector3.Dot(realUp, eye), -Vector3.Dot(forward, eye), 1
             );
         }
+
         public static Matrix4x4 CreatePerspective(float fov, float aspect, float near, float far)
         {
             float tanHalfFov = MathUtils.Tan(fov / 2f);
@@ -198,6 +212,7 @@ namespace Math.Matrix
                 0, 0, m43, 0
             );
         }
+
         public static Matrix4x4 CreateOrthographic(float width, float height, float near, float far)
         {
             float m11 = 2f / width;
@@ -207,6 +222,7 @@ namespace Math.Matrix
 
             return new(m11, 0, 0, 0, 0, m22, 0, 0, 0, 0, m33, 0, 0, 0, m34, 1);
         }
+
         public static Matrix4x4 CreateBillboard(Vector3 objectPos, Vector3 cameraPos, Vector3 cameraUp)
         {
             Vector3 z = (objectPos - cameraPos).Normalized();
@@ -269,6 +285,7 @@ namespace Math.Matrix
 
             return new(m11, m12, m13, m14, m21, m22, m23, m24, m31, m32, m33, m34, m41, m42, m43, m44);
         }
+
         public static Vector4 operator *(Vector4 v, Matrix4x4 m)
         {
             float x = v.X * m.M11 + v.Y * m.M21 + v.Z * m.M31 + v.W * m.M41;
@@ -278,26 +295,7 @@ namespace Math.Matrix
 
             return new(x, y, z, w);
         }
-        public static bool operator == (Matrix4x4 a, Matrix4x4 b) =>
-            a.M11 == b.M11 && a.M12 == b.M12 && a.M13 == b.M13 && a.M14 == b.M14 &&
-            a.M21 == b.M21 && a.M22 == b.M22 && a.M23 == b.M23 && a.M24 == b.M24 &&
-            a.M31 == b.M31 && a.M32 == b.M32 && a.M33 == b.M33 && a.M34 == b.M34 &&
-            a.M41 == b.M41 && a.M42 == b.M42 && a.M43 == b.M43 && a.M44 == b.M44;
-        public static bool operator != (Matrix4x4 a, Matrix4x4 b) => !(a == b);
 
-        public bool Equals(Matrix4x4 other) => this == other;
-        public override bool Equals(object obj) => obj is Matrix4x4 other && Equals(other);
-        public override int GetHashCode()
-        {
-            var hash = new HashCode();
-
-            hash.Add(M11); hash.Add(M12); hash.Add(M13); hash.Add(M14);
-            hash.Add(M21); hash.Add(M22); hash.Add(M23); hash.Add(M24);
-            hash.Add(M31); hash.Add(M32); hash.Add(M33); hash.Add(M34);
-            hash.Add(M41); hash.Add(M42); hash.Add(M43); hash.Add(M44);
-
-            return hash.ToHashCode();
-        }
         public override string ToString() => $"[{M11}, {M12}, {M13}, {M14}] [{M21}, {M22}, {M23}, {M24}] [{M31}, {M32}, {M33}, {M34}] [{M41}, {M42}, {M43}, {M44}]";
     }
 }

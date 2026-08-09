@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.ECS.Systems;
 using Math.Matrix;
@@ -7,22 +7,17 @@ using Math.Vectors;
 
 namespace Engine.ECS.Systems
 {
-    public class CameraSystem : ISystem
+    public class CameraSystem(uint priority) : ISystem
     {
-        private readonly uint priority;
-
         public int Priority => (int)priority;
-
-        public CameraSystem(uint priority)
-        {
-            this.priority = priority;
-        }
 
         public void Update(IEntityDatabase database, float deltaTime)
         {
-            foreach (var (id, transform, camera, _) in database.Query<Transform, Camera, CameraState>())
+            foreach (var id in database.Query<Transform, Camera, CameraState>())
             {
                 ref var state = ref database.GetComponent<CameraState>(id);
+                ref var transform = ref database.GetComponent<Transform>(id);
+                ref var camera = ref database.GetComponent<Camera>(id);
 
                 state.WorldPosition = transform.Position;
 

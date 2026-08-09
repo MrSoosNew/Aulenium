@@ -1,34 +1,27 @@
-﻿using Core.ECS.Components;
-using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.ECS.Systems;
 using Math.Matrix;
 
 namespace Engine.ECS.Systems
 {
-    public class TransformSystem : ISystem
+    public class TransformSystem(uint priority) : ISystem
     {
-        private readonly uint priority;
-
         public int Priority => (int)priority;
-
-        public TransformSystem(uint priority)
-        {
-            this.priority = priority;
-        } 
 
         public void Update(IEntityDatabase database, float deltaTime)
         {
             var entities = new List<(EntityId Id, Transform Transform, Hierarchy? Hierarchy)>();
 
-            foreach (var (id, transform) in database.Query<Transform>())
+            foreach (var id in database.Query<Transform>())
             {
+                var trans = database.GetComponent<Transform>(id);
+
                 Hierarchy? hierarchy = null;
                 if (database.HasComponent<Hierarchy>(id))
-                {
                     hierarchy = database.GetComponent<Hierarchy>(id);
-                }
-                entities.Add((id, transform, hierarchy));
+
+                entities.Add((id, trans, hierarchy));
             }
 
             entities.Sort((a, b) =>
@@ -48,7 +41,7 @@ namespace Engine.ECS.Systems
                 if (hierarchy != null && !hierarchy.Value.Parent.IsNone && database.HasComponent<WorldTransform>(hierarchy.Value.Parent))
                 {
                     var parentWorld = database.GetComponent<WorldTransform>(hierarchy.Value.Parent);
-                    worldMatrix = worldMatrix * parentWorld.Matrix;
+                    worldMatrix *= parentWorld.Matrix;
                 }
 
                 if (database.HasComponent<WorldTransform>(id))
@@ -57,9 +50,7 @@ namespace Engine.ECS.Systems
                     world.Matrix = worldMatrix;
                 }
                 else
-                {
                     database.AddComponent(id, new WorldTransform(worldMatrix));
-                }
             }
         }
     }

@@ -5,7 +5,6 @@ namespace Core.Render.Data.Meshes
 {
     public interface IMeshFactory
     {
-        public IMesh CreateRenderMesh(IBuffer vertexBuffer, IBuffer indexBuffer);
-        public MeshData ProcessMeshData(MeshData rawData);
+        public IMesh CreateRenderMesh(IBuffer vertexBuffer, IBuffer indexBuffer, RenderPrimitiveTopology primitiveTopology);
     }
 }

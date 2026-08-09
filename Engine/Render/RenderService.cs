@@ -1,4 +1,5 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
+using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render;
 using Core.Render.Data;
@@ -17,7 +18,7 @@ namespace Engine.Render
         private readonly IDataService renderDataService;
         private readonly IResourceService resourceService;
 
-        private readonly List<IFrameCommandCollector> collectors = new();
+        private readonly List<IFrameCommandCollector> collectors = [];
 
         private readonly FrameStorage frameStorage;
         private readonly RenderCameraAdapter cameraAdapter = new();
@@ -81,8 +82,10 @@ namespace Engine.Render
 
             float aspect = (float)context.RenderWidth / context.RenderHeight;
 
-            foreach (var (_, _, camera, state) in database.Query<ActiveCamera, Camera, CameraState>())
+            foreach (var id in database.Query<ActiveCamera, Camera, CameraState>())
             {
+                var camera = database.GetComponent<Camera>(id);
+                var state = database.GetComponent<CameraState>(id);
                 cameraAdapter.Update(camera, state, aspect);
                 context.ActiveCamera = cameraAdapter;
                 break;

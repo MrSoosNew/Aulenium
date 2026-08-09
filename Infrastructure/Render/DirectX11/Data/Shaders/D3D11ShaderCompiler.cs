@@ -59,7 +59,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
 
         private static byte[] GetBytecode(string source, ShaderType type, string entryPoint, string shaderName)
         {
-            string profile = ShaderTypeAdapter.GetShaderProfile(type);
+            string profile = D3D11ShaderTypeAdapter.GetShaderProfile(type);
             var result = Compiler.Compile(source, entryPoint, shaderName, profile, ShaderFlags.None, EffectFlags.None);
 
             if (result.Length == 0)

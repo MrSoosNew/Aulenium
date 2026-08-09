@@ -1,5 +1,6 @@
 ﻿using Core.Render.Data.Buffers;
 using Core.Render.Data.Materials;
+using Core.Render.Data.Meshes;
 using Core.Resources.Data.Environments;
 using Core.Resources.Data.Lights;
 using Math.Matrix;
@@ -15,23 +16,21 @@ namespace Core.Render.Frame
         UV
     }
 
-    public readonly struct GeometryCommand
+    public readonly record struct GeometryCommand
     {
-        public readonly IBuffer VertexBuffer;
-        public readonly IBuffer IndexBuffer;
+        public readonly IMesh Mesh;
         public readonly IMaterial Material;
         public readonly Matrix4x4 WorldMatrix;
 
-        public GeometryCommand(IBuffer vertexBuffer, IBuffer indexBuffer, IMaterial material, Matrix4x4 worldMatrix)
+        public GeometryCommand(IMesh mesh, IMaterial material, Matrix4x4 worldMatrix)
         {
-            VertexBuffer = vertexBuffer;
-            IndexBuffer = indexBuffer;
+            Mesh = mesh;
             Material = material;
             WorldMatrix = worldMatrix;
         }
     }
 
-    public readonly struct SpotLightCommand
+    public readonly record struct SpotLightCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;
@@ -45,7 +44,7 @@ namespace Core.Render.Frame
         }
     }
 
-    public readonly struct PointLightCommand
+    public readonly record struct PointLightCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;
@@ -59,7 +58,7 @@ namespace Core.Render.Frame
         }
     }
 
-    public readonly struct AmbientLightCommand
+    public readonly record struct AmbientLightCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;
@@ -73,7 +72,7 @@ namespace Core.Render.Frame
         }
     }
 
-    public readonly struct DirectionalLightCommand
+    public readonly record struct DirectionalLightCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;
@@ -87,7 +86,7 @@ namespace Core.Render.Frame
         }
     }
 
-    public readonly struct BackgroundGradientCommand
+    public readonly record struct BackgroundGradientCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;
@@ -101,7 +100,7 @@ namespace Core.Render.Frame
         }
     }
 
-    public readonly struct BackgroundPanoramaCommand
+    public readonly record struct BackgroundPanoramaCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;
@@ -115,7 +114,7 @@ namespace Core.Render.Frame
         }
     }
 
-    public readonly struct DebugCommand
+    public readonly record struct DebugCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;

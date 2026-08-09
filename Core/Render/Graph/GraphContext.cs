@@ -2,17 +2,9 @@
 
 namespace Core.Render.Graph
 {
-    public class GraphContext
+    public class GraphContext(IRender renderer, Dictionary<TextureHandle, ITexture> physicalTextures)
     {
-        private readonly Dictionary<TextureHandle, ITexture> physicalTextures;
-
-        public IRender Renderer { get; }
-
-        public GraphContext(IRender renderer, Dictionary<TextureHandle, ITexture> physicalTextures)
-        {
-            Renderer = renderer;
-            this.physicalTextures = physicalTextures;
-        }
+        public IRender Renderer { get; } = renderer;
 
         public ITexture GetTexture(TextureHandle handle)
         {

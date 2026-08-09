@@ -2,18 +2,12 @@
 
 namespace Engine.Render.Graph
 {
-    public class SortContext
+    public class SortContext(IReadOnlyList<GraphNode> nodes)
     {
-        private readonly IReadOnlyList<GraphNode> nodes;
-        private readonly Dictionary<TextureHandle, List<GraphNode>> producers = new();
-        private readonly HashSet<GraphNode> visiting = new();
-        private readonly HashSet<GraphNode> visited = new();
-        private readonly List<GraphNode> sorted = new();
-
-        public SortContext(IReadOnlyList<GraphNode> nodes)
-        {
-            this.nodes = nodes;
-        }
+        private readonly Dictionary<TextureHandle, List<GraphNode>> producers = [];
+        private readonly HashSet<GraphNode> visiting = [];
+        private readonly HashSet<GraphNode> visited = [];
+        private readonly List<GraphNode> sorted = [];
 
         public List<GraphNode> Execute()
         {
@@ -33,7 +27,7 @@ namespace Engine.Render.Graph
                 {
                     if (!producers.TryGetValue(writeHandle, out var producerList))
                     {
-                        producerList = new List<GraphNode>();
+                        producerList = [];
                         producers[writeHandle] = producerList;
                     }
                     producerList.Add(node);

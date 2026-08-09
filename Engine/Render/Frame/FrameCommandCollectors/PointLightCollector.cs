@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -22,8 +22,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             if (fullscreenBuffer == null)
                 return;
 
-            foreach (var (id, transform, light, renderMat) in database.Query<Transform, PointLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, PointLight, MaterialRenderer>())
             {
+                var trans = database.GetComponent<Transform>(id);
+                var light = database.GetComponent<PointLight>(id);
+                var renderMat = database.GetComponent<MaterialRenderer>(id);
+
                 string materialKey = renderMat.MaterialKey;
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
@@ -37,13 +41,11 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 if (material == null)
                     continue;
 
-                var lightData = new PointLightData
-                {
-                    Position = transform.Position,
-                    Color = light.Color,
-                    Intensity = light.Intensity,
-                    Range = light.Range
-                };
+                var lightData = new PointLightData(
+                    trans.Position, 
+                    light.Color, 
+                    light.Intensity, 
+                    light.Range);
 
                 frameStorage.PointLightCommands.Add(new PointLightCommand(fullscreenBuffer, material, lightData));
             }

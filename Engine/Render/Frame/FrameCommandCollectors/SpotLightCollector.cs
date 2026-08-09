@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components.Types;
+﻿using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -22,8 +22,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             if (fullscreenBuffer == null)
                 return;
 
-            foreach (var (id, transform, light, renderMat) in database.Query<Transform, SpotLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, SpotLight, MaterialRenderer>())
             {
+                var transform = database.GetComponent<Transform>(id);
+                var light = database.GetComponent<SpotLight>(id);
+                var renderMat = database.GetComponent<MaterialRenderer>(id);
+
                 string materialKey = renderMat.MaterialKey;
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
@@ -37,16 +41,14 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 if (material == null)
                     continue;
 
-                var lightData = new SpotLightData
-                {
-                    Position = transform.Position,
-                    Direction = transform.Rotation.Forward.Normalized(),
-                    Color = light.Color,
-                    Intensity = light.Intensity,
-                    Range = light.Range,
-                    InnerAngle = light.InnerAngle,
-                    OuterAngle = light.OuterAngle
-                };
+                var lightData = new SpotLightData(
+                    transform.Position,
+                    transform.Rotation.Forward.Normalized(),
+                    light.Color,
+                    light.Intensity,
+                    light.Range,
+                    light.InnerAngle,
+                    light.OuterAngle);
 
                 frameStorage.SpotLightCommands.Add(new SpotLightCommand(fullscreenBuffer, material, lightData));
             }

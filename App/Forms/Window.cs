@@ -1,4 +1,4 @@
-using App.Engine.Input;
+using App.Engine.Inputs;
 using Engine.Events;
 using Timer = System.Windows.Forms.Timer;
 

@@ -1,8 +1,16 @@
 ﻿using Core.Resources.Data.Textures;
+using Math.Color;
 using Math.Utilities;
 
 namespace Core.Render.Data.Textures
 {
+    public enum TextureClearMode 
+    { 
+        Disable, 
+        Color, 
+        Depth 
+    }
+
     [Flags]
     public enum TextureBindFlags
     {
@@ -12,29 +20,45 @@ namespace Core.Render.Data.Textures
         DepthStencil = 1 << 2
     }
 
+    public readonly record struct TextureClearValue(TextureClearMode Mode, ColorHDR Color, float Depth)
+    {
+        public readonly TextureClearMode Mode = Mode;
+        public readonly ColorHDR Color = Color;
+        public readonly float Depth = Depth; 
+        
+        public static TextureClearValue None => new(TextureClearMode.Disable, default, 0.0f); 
+        public static TextureClearValue ColorTarget(ColorHDR color) => new(TextureClearMode.Color, color, 0.0f); 
+        public static TextureClearValue DepthTarget(float depth = 1.0f) => new(TextureClearMode.Depth, default, depth); 
+    }
+
     public readonly record struct TextureDescription(
-        int Width = 0, 
-        int Height = 0,
-        float ScaleX = 0f, 
-        float ScaleY = 0f,
-        TextureFormat Format = TextureFormat.Rgba32,
-        TextureDimension Dimension = TextureDimension.Texture2D,
-        TextureBindFlags BindFlags = TextureBindFlags.ShaderResource,
-        int MipLevels = 1)
+        int Width, 
+        int Height,
+        float ScaleX, 
+        float ScaleY,
+        TextureClearValue ClearValue,
+        TextureFormat Format,
+        TextureDimension Dimension,
+        TextureBindFlags BindFlags,
+        int MipLevels)
     {
         public static TextureDescription FullScreen(
+            TextureClearValue clearValue,
              TextureFormat format,
-             TextureBindFlags bindFlags = TextureBindFlags.ShaderResource,
-             TextureDimension dimension = TextureDimension.Texture2D)
-             => Relative(1.0f, 1.0f, format, bindFlags, dimension);
+             TextureBindFlags bindFlags,
+             TextureDimension dimension,
+             int mipLevels)
+             => Relative(1.0f, 1.0f, clearValue, format, bindFlags, dimension, mipLevels);
 
         public static TextureDescription Relative(
             float scaleX,
             float scaleY,
+            TextureClearValue clearValue,
             TextureFormat format,
-            TextureBindFlags bindFlags = TextureBindFlags.ShaderResource,
-            TextureDimension dimension = TextureDimension.Texture2D)
-            => new(Width: 0, Height: 0, ScaleX: scaleX, ScaleY: scaleY, Format: format, Dimension: dimension, BindFlags: bindFlags);
+            TextureBindFlags bindFlags,
+            TextureDimension dimension,
+            int mipLevels)
+            => new(0, 0, scaleX, scaleY, clearValue, format, dimension, bindFlags, mipLevels);
 
         public TextureDescription Resolve(int screenWidth, int screenHeight)
         {

@@ -1,6 +1,6 @@
 ﻿using App.Engine.ECS.Components;
-using App.Engine.Input;
-using Core.ECS.Components.Types;
+using App.Engine.Inputs;
+using Content.ECS.Components;
 using Core.ECS.Entities;
 using Core.ECS.Systems;
 using Math.Quaternions;
@@ -9,22 +9,13 @@ using Math.Vectors;
 
 namespace App.Engine.ECS.Systems
 {
-    public class FreeCameraControlSystem : ISystem
+    public class FreeCameraControlSystem(IInputReader inputReader, uint priority) : ISystem
     {
-        private readonly uint priority;
-        private readonly IInputReader inputReader;
-
         public int Priority => (int)priority;
-
-        public FreeCameraControlSystem(IInputReader inputReader, uint priority)
-        {
-            this.priority = priority;
-            this.inputReader = inputReader;
-        }
 
         public void Update(IEntityDatabase database, float deltaTime)
         {
-            foreach (var (id, _, _, _, _) in database.Query<Transform, CameraController, ActiveCamera, FreeCamera>())
+            foreach (var id in database.Query<Transform, CameraController, ActiveCamera, FreeCamera>())
             {
                 ref var transform = ref database.GetComponent<Transform>(id);
                 ref var controller = ref database.GetComponent<CameraController>(id);

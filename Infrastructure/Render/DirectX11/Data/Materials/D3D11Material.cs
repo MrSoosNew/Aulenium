@@ -8,27 +8,16 @@ using Math.Color;
 
 namespace Infrastructure.Render.DirectX11.Data.Materials
 {
-    public class D3D11Material : IMaterial
+    public class D3D11Material(D3D11Texture albedo, D3D11Texture normal, D3D11ShaderProgram shader, MaterialData data) : IMaterial
     {
-        public IShaderProgram ShaderProgram { get; }
-        public ITexture AlbedoTexture { get; }
-        public ITexture NormalTexture { get; }
+        public IShaderProgram ShaderProgram { get; } = shader;
+        public ITexture AlbedoTexture { get; } = albedo;
+        public ITexture NormalTexture { get; } = normal;
 
-        public ColorHDR AlbedoColor { get; }
-        public float Metallic { get; }
-        public float Roughness { get; }
-        public float Emission { get; }
-
-        public D3D11Material(D3D11Texture albedo, D3D11Texture normal, D3D11ShaderProgram shader, MaterialData data)
-        {
-            AlbedoTexture = albedo;
-            NormalTexture = normal;
-            ShaderProgram = shader;
-            AlbedoColor = data.AlbedoColor;
-            Metallic = data.Metallic;
-            Roughness = data.Roughness;
-            Emission = data.Emission;
-        }
+        public ColorHDR AlbedoColor { get; } = data.AlbedoColor;
+        public float Metallic { get; } = data.Metallic;
+        public float Roughness { get; } = data.Roughness;
+        public float Emission { get; } = data.Emission;
 
         public void Dispose()
         {

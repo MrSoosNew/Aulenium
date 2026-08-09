@@ -5,8 +5,8 @@ namespace Core.Render.Graph
     public class TexturePool : IDisposable
     {
         private readonly ITextureFactory textureFactory;
-        private readonly Dictionary<TextureDescription, Stack<ITexture>> pool = new();
-        private readonly List<ITexture> allTextures = new();
+        private readonly Dictionary<TextureDescription, Stack<ITexture>> pool = [];
+        private readonly List<ITexture> allTextures = [];
 
         public TexturePool(ITextureFactory textureFactory)
         {

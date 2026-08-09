@@ -5,17 +5,9 @@ using Engine.Events;
 
 namespace Engine.Resources.Providers
 {
-    public class MaterialProvider : IResourceProvider<Material>
+    public class MaterialProvider(IJsonLoader jsonLoader, string basePath) : IResourceProvider<Material>
     {
-        private readonly IJsonLoader jsonLoader;
-        private readonly string basePath;
-        private readonly Dictionary<string, Material> cache = new();
-
-        public MaterialProvider(IJsonLoader jsonLoader, string basePath)
-        {
-            this.jsonLoader = jsonLoader;
-            this.basePath = basePath;
-        }
+        private readonly Dictionary<string, Material> cache = [];
 
         public Material LoadResource(string key)
         {
@@ -31,11 +23,7 @@ namespace Engine.Resources.Providers
             var path = Path.Combine(basePath, key);
             var data = jsonLoader.LoadText<MaterialData>(path);
 
-            var material = new Material
-            {
-                Key = key,
-                Data = data
-            };
+            var material = new Material(key, data);
 
             cache[key] = material;
 

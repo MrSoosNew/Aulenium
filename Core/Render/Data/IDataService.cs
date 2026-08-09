@@ -2,14 +2,12 @@
 using Core.Render.Data.Materials;
 using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
-using Core.Render.Data.Textures;
 
 namespace Core.Render.Data
 {
     public interface IDataService : IDisposable
     {
-        public IMesh GetRenderMesh(string meshKey);
-        public ITexture GetTexture(string textureKey);
+        public IMesh GetMesh(string meshKey);
         public IMaterial GetMaterial(string materialKey);
         public IShaderProgram GetShaderProgram(string programKey);
         public IBuffer GetFullscreenTriangleBuffer();

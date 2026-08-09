@@ -29,7 +29,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders.Processors
                 ? Path.Combine(cacheDirectory, $"{shaderName}.cso")
                 : null;
 
-            var bytecode = shaderCompiler.Compile(programResource.Data.SourceCode, ShaderType.Vertex, entryPoint, shaderName, cachePath);
+            var bytecode = shaderCompiler.Compile(programResource.Data.ShaderProgramKey, ShaderType.Vertex, entryPoint, shaderName, cachePath);
             var shader = device.CreateVertexShader(bytecode);
 
             using var reflection = Compiler.Reflect<ID3D11ShaderReflection>(bytecode);

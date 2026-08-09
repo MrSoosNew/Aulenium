@@ -19,7 +19,7 @@ namespace Framework.Render
         private readonly List<IFrameCommandCollector> collectors;
 
         private DataService renderDataService;
-        private IRenderGraph renderGraph;
+        private RenderGraph renderGraph;
         private RenderService renderService;
 
         public RenderManager(
@@ -32,8 +32,8 @@ namespace Framework.Render
             this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
             this.resourceService = resourceService ?? throw new ArgumentNullException(nameof(resourceService));
             this.options = options ?? new RenderOptions();
-            this.passes = passes ?? new List<IGraphPass>();
-            this.collectors = collectors ?? new List<IFrameCommandCollector>();
+            this.passes = passes ?? [];
+            this.collectors = collectors ?? [];
         }
 
         public void Initialize()
@@ -104,6 +104,7 @@ namespace Framework.Render
             {
                 options.Width = width;
                 options.Height = height;
+                renderGraph.Resize();
                 renderer.Resize(width, height);
             }
             catch (Exception ex)
@@ -117,6 +118,7 @@ namespace Framework.Render
             SystemEventService.Instance.Message("Очистка ресурсов RenderManager", EventCategory.Rendering, "RenderManager.Dispose");
 
             renderDataService?.Dispose();
+            renderGraph?.Dispose();
             renderer?.Dispose();
         }
     }

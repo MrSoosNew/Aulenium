@@ -1,5 +1,4 @@
-﻿using Core.ECS.Components;
-using Core.ECS.Entities;
+﻿using Core.ECS.Entities;
 using Core.ECS.Systems;
 using Core.ECS.Worlds;
 using Engine.ECS.Entities;

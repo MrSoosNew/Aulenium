@@ -1,0 +1,4 @@
+﻿{
+    "ShaderKey": "debug.hlsl",
+    "EntryPoints": { "Pixel" : "PS_Main", "Vertex" : "VS_Main" }
+}

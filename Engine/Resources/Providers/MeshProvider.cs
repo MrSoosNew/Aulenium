@@ -2,20 +2,13 @@
 using Core.Resources.Data.Geometries;
 using Core.Resources.Loaders;
 using Engine.Events;
+using Engine.Resources.Data.Meshes;
 
 namespace Engine.Resources.Providers
 {
-    public class MeshProvider : IResourceProvider<Mesh>
+    public class MeshProvider(IModelLoader modelLoader, IJsonLoader jsonLoader, string basePath) : IResourceProvider<Mesh>
     {
-        private readonly IModelLoader modelLoader;
-        private readonly string basePath;
-        private readonly Dictionary<string, Mesh> cache = new();
-
-        public MeshProvider(IModelLoader modelLoader, string basePath)
-        {
-            this.modelLoader = modelLoader;
-            this.basePath = basePath;
-        }
+        private readonly Dictionary<string, Mesh> cache = [];
 
         public Mesh LoadResource(string key)
         {
@@ -27,15 +20,17 @@ namespace Engine.Resources.Providers
                 SystemEventService.Instance.Message($"Ресурс '{key}' загружен из кэша", EventCategory.Resources, "MeshProvider.LoadResource");
                 return cached;
             }
-                
-            var path = Path.Combine(basePath, key);
-            var meshData = modelLoader.LoadModel(path);
 
-            var mesh = new Mesh
-            {
-                Key = key,
-                Data = meshData
-            };
+            var dataPath = Path.Combine(basePath, key);
+            var metaData = jsonLoader.LoadText<MeshMetaData>(dataPath);
+
+            var metaDataPath = Path.Combine(basePath, metaData.MeshKey);
+            var data = modelLoader.LoadModel(metaDataPath);
+
+            if (metaData.AutoTangents)
+                data = MeshTangentCalculator.CalculateTangents(data);
+
+            var mesh = new Mesh(key, data, metaData);
 
             cache[key] = mesh;
 
@@ -53,7 +48,9 @@ namespace Engine.Resources.Providers
 
             bool isCached = cache.TryGetValue(key, out resource);
 
-            if (isCached) return true;
+            if (isCached) 
+                return true;
+
             else
             {
                 try

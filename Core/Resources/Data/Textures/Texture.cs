@@ -18,25 +18,40 @@
         Texture3D
     }
 
-    public struct TextureMetaData
+    public readonly record struct TextureMetaData
     {
-        public string Source { get; set; }
-        public TextureDimension Dimension { get; set; }
-        public TextureFormat Format { get; set; }
-        public int MipLevels { get; set; }
+        public readonly string TextureKey;
+        public readonly TextureDimension Dimension;
+        public readonly TextureFormat Format;
+        public readonly int MipLevels;
+
+        public TextureMetaData(string textureKey, TextureDimension dimension, TextureFormat format, int mipLevels)
+        {
+            TextureKey = textureKey;
+            Dimension = dimension;
+            Format = format; 
+            MipLevels = mipLevels;
+        }
     }
 
-    public struct TextureData
+    public readonly record struct TextureData
     {
-        public byte[] Pixels { get; set; }
-        public int Width { get; set; }
-        public int Height { get; set; }
+        public readonly byte[] Pixels;
+        public readonly int Width;
+        public readonly int Height;
+
+        public TextureData(byte[] pixels, int width, int height)
+        {
+            Pixels = pixels;
+            Width = width; 
+            Height = height;
+        }
     }
 
-    public class Texture : IResource
+    public class Texture(string key, TextureData data, TextureMetaData metaData) : IResource
     {
-        public string Key { get; set; }
-        public TextureData Data { get; set; }
-        public TextureMetaData MetaData { get; set; }
+        public string Key { get; set; } = key;
+        public TextureData Data { get; set; } = data;
+        public TextureMetaData MetaData { get; set; } = metaData;
     }
 }

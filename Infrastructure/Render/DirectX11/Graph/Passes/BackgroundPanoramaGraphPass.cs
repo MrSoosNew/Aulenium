@@ -1,6 +1,7 @@
 ﻿using Core.Render.Frame;
 using Core.Render.Graph;
-using Core.Render.States;
+using Core.Render.States.RenderStates;
+using Core.Render.States.SamplerStates;
 using Engine.Render.Graph;
 using Math.Matrix;
 using Math.Vectors;
@@ -25,9 +26,11 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         public void Setup(IGraphBuilder builder)
         {
-            depthHandle = builder.Read(builder.ImportExternalTexture(RenderGraphResources.DepthTarget, default));
+            depthHandle = builder.Read(builder.GetExternalTexture(RenderGraphResources.DepthTarget));
 
-            mainTargetHandle = builder.Write(builder.ImportExternalTexture(RenderGraphResources.MainTarget, default));
+            mainTargetHandle = builder.Write(builder.GetExternalTexture(RenderGraphResources.MainTarget));
+
+            builder.NeverCull();
         }
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
@@ -40,10 +43,10 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             var depthTarget = context.GetTexture(depthHandle);
             var mainTarget = context.GetTexture(mainTargetHandle);
 
-            renderer.SetRasterizerState(DefaultState.CullNone);
-            renderer.SetDepthStencilState(DefaultState.DepthReadLessEqual);
+            renderer.SetRasterizerState(DefaultRenderState.CullNone);
+            renderer.SetDepthStencilState(DefaultRenderState.DepthReadLessEqual);
 
-            renderer.SetRenderTarget(mainTarget, depthTarget);
+            renderer.SetColorAndDepthTarget(mainTarget, depthTarget);
             renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
 
             var camera = renderer.FrameContext.ActiveCamera;
@@ -66,16 +69,14 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
                     Range = command.Data.Range
                 };
 
-                shader.ResetBufferWriter();
                 shader.SetConstants(constants);
 
-                shader.SetTexture("GBufferAlbedo", command.Material.AlbedoTexture);
+                shader.SetTexture(0, command.Material.AlbedoTexture);
+
+                shader.SetSampler(0, DefaultSamplerStates.LinearClamp);
 
                 renderer.Draw(command.VertexBuffer, shader, command.Material);
             }
-
-            renderer.ResetRasterizerState();
-            renderer.ResetDepthStencilState();
         }
 
         private static Matrix4x4 GetViewWithoutTranslation(Matrix4x4 viewMatrix)

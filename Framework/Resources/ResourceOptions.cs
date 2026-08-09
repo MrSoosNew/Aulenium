@@ -18,9 +18,7 @@ namespace Framework.Resources
         public string GetPath<T>() where T : class, IResource
         {
             if (typePaths.TryGetValue(typeof(T), out var relativePath))
-            {
                 return Path.Combine(RootPath, relativePath);
-            }
 
             return Path.Combine(RootPath, typeof(T).Name + "/");
         }

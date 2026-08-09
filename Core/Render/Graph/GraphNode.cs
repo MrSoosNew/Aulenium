@@ -1,14 +1,10 @@
 ﻿namespace Core.Render.Graph
 {
-    public class GraphNode
+    public class GraphNode(IGraphPass pass)
     {
-        public IGraphPass Pass { get; }
-        public HashSet<TextureHandle> Reads { get; } = new();
-        public HashSet<TextureHandle> Writes { get; } = new();
-
-        public GraphNode(IGraphPass pass) 
-        {
-            Pass = pass;
-        }  
+        public IGraphPass Pass { get; } = pass;
+        public HashSet<TextureHandle> Reads { get; } = [];
+        public HashSet<TextureHandle> Writes { get; } = [];
+        public bool HasSideEffects { get; set; }
     }
 }

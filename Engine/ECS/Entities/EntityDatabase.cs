@@ -1,5 +1,8 @@
 ﻿using Core.ECS.Components;
 using Core.ECS.Entities;
+using Core.ECS.Pools;
+using Core.ECS.Queries;
+using Core.ECS.Types;
 using Math.Utilities;
 
 namespace Engine.ECS.Entities
@@ -10,11 +13,9 @@ namespace Engine.ECS.Entities
 
         private int nextEntityId = 0;
         private readonly Stack<int> freeEntityIds = new();
-        private readonly HashSet<int> activeEntityIds = new();
+        private readonly HashSet<int> activeEntityIds = [];
 
         private IComponentPool[] poolStorage = new IComponentPool[InitialPoolsCapacity];
-
-        public int ActiveEntitiesCount => activeEntityIds.Count;
 
         public EntityId CreateEntity()
         {
@@ -69,9 +70,7 @@ namespace Engine.ECS.Entities
         public IEnumerable<EntityId> GetAllEntities()
         {
             foreach (int id in activeEntityIds)
-            {
                 yield return new EntityId(id);
-            }
         }
 
         public Query1Enumerable<T> Query<T>()
@@ -84,7 +83,9 @@ namespace Engine.ECS.Entities
             where T1 : struct, IComponent
             where T2 : struct, IComponent
         {
-            return new Query2Enumerable<T1, T2>(GetPool<T1>(), GetPool<T2>());
+            return new Query2Enumerable<T1, T2>(
+                GetPool<T1>(), 
+                GetPool<T2>());
         }
 
         public Query3Enumerable<T1, T2, T3> Query<T1, T2, T3>()
@@ -92,7 +93,10 @@ namespace Engine.ECS.Entities
             where T2 : struct, IComponent
             where T3 : struct, IComponent
         {
-            return new Query3Enumerable<T1, T2, T3>(GetPool<T1>(), GetPool<T2>(), GetPool<T3>());
+            return new Query3Enumerable<T1, T2, T3>(
+                GetPool<T1>(), 
+                GetPool<T2>(), 
+                GetPool<T3>());
         }
 
         public Query4Enumerable<T1, T2, T3, T4> Query<T1, T2, T3, T4>()
@@ -101,7 +105,43 @@ namespace Engine.ECS.Entities
             where T3 : struct, IComponent
             where T4 : struct, IComponent
         {
-            return new Query4Enumerable<T1, T2, T3, T4>(GetPool<T1>(), GetPool<T2>(), GetPool<T3>(), GetPool<T4>());
+            return new Query4Enumerable<T1, T2, T3, T4>(
+                GetPool<T1>(), 
+                GetPool<T2>(), 
+                GetPool<T3>(), 
+                GetPool<T4>());
+        }
+
+        public Query5Enumerable<T1, T2, T3, T4, T5> Query<T1, T2, T3, T4, T5>()
+            where T1 : struct, IComponent
+            where T2 : struct, IComponent
+            where T3 : struct, IComponent
+            where T4 : struct, IComponent
+            where T5 : struct, IComponent
+        {
+            return new Query5Enumerable<T1, T2, T3, T4, T5>(
+                GetPool<T1>(), 
+                GetPool<T2>(), 
+                GetPool<T3>(), 
+                GetPool<T4>(), 
+                GetPool<T5>());
+        }
+
+        public Query6Enumerable<T1, T2, T3, T4, T5, T6> Query<T1, T2, T3, T4, T5, T6>()
+            where T1 : struct, IComponent
+            where T2 : struct, IComponent
+            where T3 : struct, IComponent
+            where T4 : struct, IComponent
+            where T5 : struct, IComponent
+            where T6 : struct, IComponent
+        {
+            return new Query6Enumerable<T1, T2, T3, T4, T5, T6>(
+                GetPool<T1>(),
+                GetPool<T2>(),
+                GetPool<T3>(),
+                GetPool<T4>(),
+                GetPool<T5>(),
+                GetPool<T6>());
         }
 
         public void Dispose()
@@ -120,9 +160,7 @@ namespace Engine.ECS.Entities
         private void EnsureValidEntity(EntityId entityId)
         {
             if (!IsValidAndActive(entityId))
-            {
                 throw new ArgumentException($"Сущность {entityId} не существует или неактивна.", nameof(entityId));
-            }
         }
 
         private int ObtainNextEntityId()
@@ -133,17 +171,13 @@ namespace Engine.ECS.Entities
         private void RemoveEntityFromStorage(int entityId)
         {
             for (int i = 0; i < poolStorage.Length; i++)
-            {
                 poolStorage[i]?.RemoveComponent(entityId);
-            }
         }
 
         private void ClearStorage()
         {
             for (int i = 0; i < poolStorage.Length; i++)
-            {
                 poolStorage[i]?.ClearPool();
-            }
         }
 
         private ComponentPool<T> GetPool<T>() where T : struct, IComponent

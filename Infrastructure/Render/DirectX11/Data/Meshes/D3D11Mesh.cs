@@ -1,5 +1,6 @@
 ﻿using Core.Render.Data.Buffers;
 using Core.Render.Data.Meshes;
+using Core.Resources.Data.Geometries;
 
 namespace Infrastructure.Render.DirectX11.Data.Meshes
 {
@@ -7,11 +8,13 @@ namespace Infrastructure.Render.DirectX11.Data.Meshes
     {
         public IBuffer VertexBuffer { get; }
         public IBuffer IndexBuffer { get; }
+        public RenderPrimitiveTopology PrimitiveTopology { get; }
 
-        public D3D11Mesh(IBuffer vertexBuffer, IBuffer indexBuffer)
+        public D3D11Mesh(IBuffer vertexBuffer, IBuffer indexBuffer, RenderPrimitiveTopology primitiveTopology)
         {
             VertexBuffer = vertexBuffer;
             IndexBuffer = indexBuffer;
+            PrimitiveTopology = primitiveTopology;
         }
 
         public void Dispose()

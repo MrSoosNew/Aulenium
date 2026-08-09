@@ -7,7 +7,7 @@ namespace Engine.Render.Graph
         public static List<GraphNode> Sort(IReadOnlyList<GraphNode> nodes)
         {
             if (nodes == null || nodes.Count == 0)
-                return new List<GraphNode>();
+                return [];
 
             var context = new SortContext(nodes);
 
