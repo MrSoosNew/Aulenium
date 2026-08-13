@@ -6,7 +6,7 @@ using Core.Resources;
 using Core.Resources.Data.Geometries;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
     public class GeometryCollector : IFrameCommandCollector
     {
@@ -44,8 +44,12 @@ namespace Engine.Render.Frame.FrameCommandCollectors
 
                 var mesh = renderDataService.GetMesh(meshKey);
                 var material = renderDataService.GetMaterial(materialKey);
+                if (material == null || material?.ShaderProgram == null)
+                    continue;
 
-                frameStorage.GeometryCommands.Add(new GeometryCommand(mesh, material, trans.Matrix));
+                var command = new GeometryCommand(mesh, material, trans.Matrix);
+
+                frameStorage.GetQueue<GeometryCommand>().Add(command);
             }
         }
     }

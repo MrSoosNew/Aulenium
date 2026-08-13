@@ -3,14 +3,14 @@ using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Resources;
-using Core.Resources.Data.Environments;
+using Core.Resources.Data.Lights;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
-    public class BackgroundGradientCollector : IFrameCommandCollector
+    public class SpotLightCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "background_gradient_material.json";
+        private const string DefaultMaterialKey = "light_spot.json";
 
         public void Collect(
             IEntityDatabase database,
@@ -19,13 +19,11 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
-            if (fullscreenBuffer == null)
-                return;
 
-            foreach (var id in database.Query<Transform, BackgroundGradientRenderer, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, SpotLight, MaterialRenderer>())
             {
-                var trans = database.GetComponent<Transform>(id);
-                var gradientComp = database.GetComponent<BackgroundGradientRenderer>(id);
+                var transform = database.GetComponent<Transform>(id);
+                var light = database.GetComponent<SpotLight>(id);
                 var renderMat = database.GetComponent<MaterialRenderer>(id);
 
                 string materialKey = renderMat.MaterialKey;
@@ -38,18 +36,21 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 }
 
                 var material = renderDataService.GetMaterial(materialKey);
-                if (material == null)
+                if (material == null || material?.ShaderProgram == null)
                     continue;
 
-                var data = new BackgroundGradientData(
-                    gradientComp.TopColor, 
-                    gradientComp.BottomColor, 
-                    trans.Position, 
-                    gradientComp.Range, 
-                    gradientComp.Smoothness, 
-                    gradientComp.Offset);
+                var lightData = new SpotLightData(
+                    transform.Position,
+                    transform.Rotation.Forward.Normalized(),
+                    light.Color,
+                    light.Intensity,
+                    light.Range,
+                    light.InnerAngle,
+                    light.OuterAngle);
 
-                frameStorage.BackgroundGradientCommands.Add(new BackgroundGradientCommand(fullscreenBuffer, material, data));
+                var command = new SpotLightCommand(fullscreenBuffer, material, lightData);
+
+                frameStorage.GetQueue<SpotLightCommand>().Add(command);
             }
         }
     }

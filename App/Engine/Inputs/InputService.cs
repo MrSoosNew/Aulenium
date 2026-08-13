@@ -1,8 +1,7 @@
-﻿using App.Engine.Inputs;
-using Math.Utilities;
+﻿using Math.Utilities;
 using Math.Vectors;
 
-namespace App.Engine.Input
+namespace App.Engine.Inputs
 {
     public class InputService : IInputService
     {

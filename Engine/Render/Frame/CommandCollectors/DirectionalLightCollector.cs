@@ -6,11 +6,11 @@ using Core.Resources;
 using Core.Resources.Data.Lights;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
-    public class SpotLightCollector : IFrameCommandCollector
+    public class DirectionalLightCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "light_spot.json";
+        private const string DefaultMaterialKey = "light_directional.json";
 
         public void Collect(
             IEntityDatabase database,
@@ -19,13 +19,11 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
-            if (fullscreenBuffer == null)
-                return;
 
-            foreach (var id in database.Query<Transform, SpotLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, DirectionalLight, MaterialRenderer>())
             {
-                var transform = database.GetComponent<Transform>(id);
-                var light = database.GetComponent<SpotLight>(id);
+                var trans = database.GetComponent<Transform>(id);
+                var light = database.GetComponent<DirectionalLight>(id);
                 var renderMat = database.GetComponent<MaterialRenderer>(id);
 
                 string materialKey = renderMat.MaterialKey;
@@ -38,19 +36,19 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 }
 
                 var material = renderDataService.GetMaterial(materialKey);
-                if (material == null)
+                if (material == null || material?.ShaderProgram == null)
                     continue;
 
-                var lightData = new SpotLightData(
-                    transform.Position,
-                    transform.Rotation.Forward.Normalized(),
-                    light.Color,
-                    light.Intensity,
-                    light.Range,
-                    light.InnerAngle,
-                    light.OuterAngle);
+                var lightData = new DirectionalLightData(
+                    trans.Position, 
+                    trans.Rotation.Forward.Normalized(), 
+                    light.Color, 
+                    light.Intensity, 
+                    light.Range);
 
-                frameStorage.SpotLightCommands.Add(new SpotLightCommand(fullscreenBuffer, material, lightData));
+                var command = new DirectionalLightCommand(fullscreenBuffer, material, lightData);
+
+                frameStorage.GetQueue<DirectionalLightCommand>().Add(command);
             }
         }
     }

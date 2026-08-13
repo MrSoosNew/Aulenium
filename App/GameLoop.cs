@@ -33,18 +33,9 @@ namespace App
 
         public GameLoop(ITimeService timeService, Action<double> update, Action render)
         {
-            if (timeService == null)
-                throw new ArgumentNullException(nameof(timeService), "TimeService не может быть null");
-
-            if (update == null)
-                throw new ArgumentNullException(nameof(update), "Update action не может быть null");
-
-            if (render == null)
-                throw new ArgumentNullException(nameof(render), "Render action не может быть null");
-
-            this.timeService = timeService;
-            updateAction = update;
-            renderAction = render;
+            this.timeService = timeService ?? throw new ArgumentNullException(nameof(timeService), "TimeService не может быть null");
+            updateAction = update ?? throw new ArgumentNullException(nameof(update), "Update action не может быть null");
+            renderAction = render ?? throw new ArgumentNullException(nameof(render), "Render action не может быть null");
 
             SyncTargets();
             frameStats = new FrameStatistics();

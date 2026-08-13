@@ -41,24 +41,18 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             var albedoDesc = TextureDescription.FullScreen(
                 TextureClearValue.ColorTarget(ColorHDR.Black), 
-                TextureFormat.Rgba32, 
-                bindFlags, 
-                TextureDimension.Texture2D, 
-                1);
+                TextureFormat.Rgba32, bindFlags, 
+                TextureDimension.Texture2D, 1);
 
             var normalDesc = TextureDescription.FullScreen(
                 TextureClearValue.ColorTarget(new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f)), 
-                TextureFormat.Rgba16_Float, 
-                bindFlags, 
-                TextureDimension.Texture2D,
-                1);
+                TextureFormat.Rgba16_Float, bindFlags, 
+                TextureDimension.Texture2D, 1);
 
             var pbrDesc = TextureDescription.FullScreen(
                 TextureClearValue.ColorTarget(ColorHDR.Black), 
-                TextureFormat.Rgba32, 
-                bindFlags, 
-                TextureDimension.Texture2D,
-                1);
+                TextureFormat.Rgba32, bindFlags, 
+                TextureDimension.Texture2D, 1);
 
             albedoHandle = builder.Write(builder.CreateTransientTexture("Albedo", albedoDesc));
             normalHandle = builder.Write(builder.CreateTransientTexture("Normal", normalDesc));
@@ -71,8 +65,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
         {
-            var geometryCommands = frameStorage.GeometryCommands;
-            if (geometryCommands.Count == 0)
+            var commands = frameStorage.GetQueue<GeometryCommand>().GetCommands();
+            if (commands.IsEmpty)
                 return;
 
             var renderer = context.Renderer;
@@ -87,11 +81,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             var camera = renderer.FrameContext.ActiveCamera;
 
-            foreach (var command in geometryCommands)
+            foreach (var command in commands)
             {
-                if (command.Material?.ShaderProgram == null)
-                    continue;
-
                 var shader = command.Material.ShaderProgram;
                 var constants = GetGeometryConstants(command, camera);
 

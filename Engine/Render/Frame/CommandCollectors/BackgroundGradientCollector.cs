@@ -3,14 +3,14 @@ using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Resources;
-using Core.Resources.Data.Lights;
+using Core.Resources.Data.Environments;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
-    public class AmbientLightCollector : IFrameCommandCollector
+    public class BackgroundGradientCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "light_ambient.json";
+        private const string DefaultMaterialKey = "background_gradient_material.json";
 
         public void Collect(
             IEntityDatabase database,
@@ -19,13 +19,11 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
-            if (fullscreenBuffer == null)
-                return;
 
-            foreach (var id in database.Query<Transform, AmbientLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, BackgroundGradientRenderer, MaterialRenderer>())
             {
                 var trans = database.GetComponent<Transform>(id);
-                var light = database.GetComponent<AmbientLight>(id);
+                var gradientComp = database.GetComponent<BackgroundGradientRenderer>(id);
                 var renderMat = database.GetComponent<MaterialRenderer>(id);
 
                 string materialKey = renderMat.MaterialKey;
@@ -38,16 +36,20 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 }
 
                 var material = renderDataService.GetMaterial(materialKey);
-                if (material == null)
+                if (material == null || material?.ShaderProgram == null)
                     continue;
 
-                var lightData = new AmbientLightData(
+                var data = new BackgroundGradientData(
+                    gradientComp.TopColor, 
+                    gradientComp.BottomColor, 
                     trans.Position, 
-                    light.Color, 
-                    light.Intensity, 
-                    light.Range);
+                    gradientComp.Range, 
+                    gradientComp.Smoothness, 
+                    gradientComp.Offset);
 
-                frameStorage.AmbientLightCommands.Add(new AmbientLightCommand(fullscreenBuffer, material, lightData));
+                var command = new BackgroundGradientCommand(fullscreenBuffer, material, data);
+
+                frameStorage.GetQueue<BackgroundGradientCommand>().Add(command);
             }
         }
     }

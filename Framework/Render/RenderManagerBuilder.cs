@@ -44,9 +44,7 @@ namespace Framework.Render
         public IRenderManager Build(IResourceService resourceService)
         {
             if (renderer == null)
-            {
                 throw new InvalidOperationException("Графический бэкенд не был задан! Вызовите UseDirectX11() или передайте IRenderer в UseRenderer().");
-            }
 
             return new RenderManager(
                 renderer,

@@ -1,4 +1,4 @@
-﻿using Engine.Render.Frame.FrameCommandCollectors;
+﻿using Engine.Render.Frame.CommandCollectors;
 using Infrastructure.Render.DirectX11.Graph.Passes;
 
 namespace Framework.Render.Extensions

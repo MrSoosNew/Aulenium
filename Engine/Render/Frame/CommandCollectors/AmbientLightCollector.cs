@@ -3,14 +3,14 @@ using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Resources;
-using Core.Resources.Data.Environments;
+using Core.Resources.Data.Lights;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
-    public class BackgroundPanoramaCollector : IFrameCommandCollector
+    public class AmbientLightCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "background_panorama_material.json";
+        private const string DefaultMaterialKey = "light_ambient.json";
 
         public void Collect(
             IEntityDatabase database,
@@ -19,13 +19,11 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
-            if (fullscreenBuffer == null)
-                return;
 
-            foreach (var id in database.Query<Transform, BackgroundPanoramaRenderer, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, AmbientLight, MaterialRenderer>())
             {
                 var trans = database.GetComponent<Transform>(id);
-                var panoramaComp = database.GetComponent<BackgroundPanoramaRenderer>(id);
+                var light = database.GetComponent<AmbientLight>(id);
                 var renderMat = database.GetComponent<MaterialRenderer>(id);
 
                 string materialKey = renderMat.MaterialKey;
@@ -38,14 +36,18 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 }
 
                 var material = renderDataService.GetMaterial(materialKey);
-                if (material == null)
+                if (material == null || material?.ShaderProgram == null)
                     continue;
 
-                var data = new BackgroundCubemapData(
+                var lightData = new AmbientLightData(
                     trans.Position, 
-                    panoramaComp.Range);
+                    light.Color, 
+                    light.Intensity, 
+                    light.Range);
 
-                frameStorage.BackgroundCubemapCommands.Add(new BackgroundPanoramaCommand(fullscreenBuffer, material, data));
+                var command = new AmbientLightCommand(fullscreenBuffer, material, lightData);
+
+                frameStorage.GetQueue<AmbientLightCommand>().Add(command);
             }
         }
     }

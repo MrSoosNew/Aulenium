@@ -5,7 +5,7 @@ using Core.Render.Frame;
 using Core.Resources;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
     public class DebugCollector : IFrameCommandCollector
     {
@@ -18,7 +18,6 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
-            if (fullscreenBuffer == null) return;
 
             foreach (var id in database.Query<Debug>())
             {
@@ -33,7 +32,9 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                     newDebug.MaterialKey = materialKey;
                 }
 
-                var renderMaterial = renderDataService.GetMaterial(materialKey);
+                var material = renderDataService.GetMaterial(materialKey);
+                if (material == null || material?.ShaderProgram == null)
+                    continue;
 
                 float nearPlane = 0.1f;
                 float farPlane = 100;
@@ -45,7 +46,9 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                     farPlane = camera.FarPlane;
                 }
 
-                frameStorage.DebugCommands.Add(new DebugCommand(fullscreenBuffer, renderMaterial, nearPlane, farPlane, debug.Mode));
+                var command = new DebugCommand(fullscreenBuffer, material, nearPlane, farPlane, debug.Mode);
+
+                frameStorage.GetQueue<DebugCommand>().Add(command);
             }
         }
     }

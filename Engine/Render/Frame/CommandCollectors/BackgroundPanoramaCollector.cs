@@ -3,14 +3,14 @@ using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Resources;
-using Core.Resources.Data.Lights;
+using Core.Resources.Data.Environments;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
-    public class DirectionalLightCollector : IFrameCommandCollector
+    public class BackgroundPanoramaCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "light_directional.json";
+        private const string DefaultMaterialKey = "background_panorama_material.json";
 
         public void Collect(
             IEntityDatabase database,
@@ -19,13 +19,11 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
-            if (fullscreenBuffer == null)
-                return;
 
-            foreach (var id in database.Query<Transform, DirectionalLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, BackgroundPanoramaRenderer, MaterialRenderer>())
             {
                 var trans = database.GetComponent<Transform>(id);
-                var light = database.GetComponent<DirectionalLight>(id);
+                var panoramaComp = database.GetComponent<BackgroundPanoramaRenderer>(id);
                 var renderMat = database.GetComponent<MaterialRenderer>(id);
 
                 string materialKey = renderMat.MaterialKey;
@@ -38,17 +36,16 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 }
 
                 var material = renderDataService.GetMaterial(materialKey);
-                if (material == null)
+                if (material == null || material?.ShaderProgram == null)
                     continue;
 
-                var lightData = new DirectionalLightData(
+                var data = new BackgroundCubemapData(
                     trans.Position, 
-                    trans.Rotation.Forward.Normalized(), 
-                    light.Color, 
-                    light.Intensity, 
-                    light.Range);
+                    panoramaComp.Range);
 
-                frameStorage.DirectionalLightCommands.Add(new DirectionalLightCommand(fullscreenBuffer, material, lightData));
+                var command = new BackgroundPanoramaCommand(fullscreenBuffer, material, data);
+
+                frameStorage.GetQueue<BackgroundPanoramaCommand>().Add(command);
             }
         }
     }

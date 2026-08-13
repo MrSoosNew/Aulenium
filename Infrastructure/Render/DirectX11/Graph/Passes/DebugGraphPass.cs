@@ -40,8 +40,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
         {
-            var effectCommands = frameStorage.DebugCommands;
-            if (effectCommands.Count == 0)
+            var commands = frameStorage.GetQueue<DebugCommand>().GetCommands();
+            if (commands.IsEmpty)
                 return;
 
             var renderer = context.Renderer;
@@ -56,11 +56,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             renderer.SetColorTargetOnly(mainTarget);
             renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
 
-            foreach (var command in effectCommands)
+            foreach (var command in commands)
             {
-                if (command.Material?.ShaderProgram == null || command.VertexBuffer == null)
-                    continue;
-
                 var shader = command.Material.ShaderProgram;
 
                 var constants = new DebugConstants

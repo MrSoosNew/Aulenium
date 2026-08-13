@@ -8,7 +8,7 @@
         public float MinFrameTimeMs { get; set; }
         public float MaxFrameTimeMs { get; set; }
 
-        public override string ToString()
+        public override readonly string ToString()
         {
             return $"FPS: {FPS:F1} | Frame: {FrameTimeMs:F2}ms | " +
                    $"Avg: {AverageFrameTimeMs:F2}ms | " +

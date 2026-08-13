@@ -46,8 +46,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
         {
-            var lightCommands = frameStorage.DirectionalLightCommands;
-            if (lightCommands.Count == 0)
+            var commands = frameStorage.GetQueue<DirectionalLightCommand>().GetCommands();
+            if (commands.IsEmpty)
                 return;
 
             var renderer = context.Renderer;
@@ -69,11 +69,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             var inverseVP = camera.ViewProjectionMatrix.Inverse();
             var cameraPos = camera.WorldPosition;
 
-            foreach (var command in lightCommands)
+            foreach (var command in commands)
             {
-                if (command.Material?.ShaderProgram == null || command.VertexBuffer == null)
-                    continue;
-
                 var shader = command.Material.ShaderProgram;
 
                 shader.SetConstants(GetDirectionalLightConstants(inverseVP, cameraPos, command.Light));

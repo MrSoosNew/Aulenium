@@ -2,50 +2,24 @@
 {
     public class FrameStorage
     {
-        public List<GeometryCommand> GeometryCommands { get; }
+        private readonly Dictionary<Type, IFrameCommandQueue> queues = [];
 
-        public List<SpotLightCommand> SpotLightCommands { get; }
-        public List<PointLightCommand> PointLightCommands { get; }
-        public List<AmbientLightCommand> AmbientLightCommands { get; }
-        public List<DirectionalLightCommand> DirectionalLightCommands { get; }
-
-        public List<BackgroundGradientCommand> BackgroundGradientCommands { get; }
-        public List<BackgroundPanoramaCommand> BackgroundCubemapCommands { get; }
-
-        public List<DebugCommand> DebugCommands { get; }
-
-        public FrameStorage(
-            int initialGeometryCapacity = 512,
-            int initialLightCapacity = 64,
-            int initialBackgroundCapacity = 16,
-            int initialDebugCapacity = 16)
+        public IFrameCommandQueue<T> GetQueue<T>() where T : struct, IFrameCommand
         {
-            GeometryCommands = new List<GeometryCommand>(initialGeometryCapacity);
+            var type = typeof(T);
+            if (!queues.TryGetValue(type, out var queue))
+            {
+                queue = new FrameCommandQueue<T>();
+                queues[type] = queue;
+            }
 
-            SpotLightCommands = new List<SpotLightCommand>(initialLightCapacity);
-            PointLightCommands = new List<PointLightCommand>(initialLightCapacity);
-            AmbientLightCommands = new List<AmbientLightCommand>(initialLightCapacity);
-            DirectionalLightCommands = new List<DirectionalLightCommand>(initialLightCapacity);
-
-            BackgroundGradientCommands = new List<BackgroundGradientCommand>(initialBackgroundCapacity);
-            BackgroundCubemapCommands = new List<BackgroundPanoramaCommand>(initialBackgroundCapacity);
-
-            DebugCommands = new List<DebugCommand>(initialDebugCapacity);
+            return (IFrameCommandQueue<T>)queue;
         }
 
         public void Clear()
         {
-            GeometryCommands.Clear();
-
-            SpotLightCommands.Clear();
-            PointLightCommands.Clear();
-            AmbientLightCommands.Clear();
-            DirectionalLightCommands.Clear();
-
-            BackgroundGradientCommands.Clear();
-            BackgroundCubemapCommands.Clear();
-
-            DebugCommands.Clear();
+            foreach (var queue in queues.Values)
+                queue.Clear();
         }
     }
 }

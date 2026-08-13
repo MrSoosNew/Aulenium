@@ -35,8 +35,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
         {
-            var commands = frameStorage.BackgroundCubemapCommands;
-            if (commands.Count == 0)
+            var commands = frameStorage.GetQueue<BackgroundPanoramaCommand>().GetCommands();
+            if (commands.IsEmpty)
                 return;
 
             var renderer = context.Renderer;
@@ -57,9 +57,6 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             foreach (var command in commands)
             {
-                if (command.Material?.ShaderProgram == null || command.VertexBuffer == null)
-                    continue;
-
                 var shader = command.Material.ShaderProgram;
 
                 var constants = new PanoramaShaderConstants

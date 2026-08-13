@@ -6,7 +6,7 @@ using Core.Resources;
 using Core.Resources.Data.Lights;
 using Core.Resources.Data.Materials;
 
-namespace Engine.Render.Frame.FrameCommandCollectors
+namespace Engine.Render.Frame.CommandCollectors
 {
     public class PointLightCollector : IFrameCommandCollector
     {
@@ -19,8 +19,6 @@ namespace Engine.Render.Frame.FrameCommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
-            if (fullscreenBuffer == null)
-                return;
 
             foreach (var id in database.Query<Transform, PointLight, MaterialRenderer>())
             {
@@ -38,7 +36,7 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                 }
 
                 var material = renderDataService.GetMaterial(materialKey);
-                if (material == null)
+                if (material == null || material?.ShaderProgram == null)
                     continue;
 
                 var lightData = new PointLightData(
@@ -47,7 +45,9 @@ namespace Engine.Render.Frame.FrameCommandCollectors
                     light.Intensity, 
                     light.Range);
 
-                frameStorage.PointLightCommands.Add(new PointLightCommand(fullscreenBuffer, material, lightData));
+                var command = new PointLightCommand(fullscreenBuffer, material, lightData);
+
+                frameStorage.GetQueue<PointLightCommand>().Add(command);
             }
         }
     }

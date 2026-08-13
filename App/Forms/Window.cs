@@ -91,7 +91,7 @@ namespace App
 
         private void ProcessSystemEventUI(SystemEvent systemEvent)
         {
-            AppendLogEvent(systemEvent);
+            AppendLog(systemEvent);
 
             if (systemEvent.Severity == EventSeverity.Critical && !isErrorShowing)
             {
@@ -317,18 +317,16 @@ namespace App
                                      $"Min: {stats.MinFrameTimeMs:F2}ms | Max: {stats.MaxFrameTimeMs:F2}ms";
         }
 
-        private void AppendLogEvent(SystemEvent systemEvent) => AppendLog(systemEvent.ToString(), systemEvent.Severity, systemEvent.Category);
-
-        private void AppendLog(string message, EventSeverity severity, EventCategory category)
+        private void AppendLog(SystemEvent systemEvent)
         {
             if (richTextBox_log == null || richTextBox_log.IsDisposed) return;
 
-            Color color = SeverityColor(severity);
+            Color color = SeverityColor(systemEvent.Severity);
 
             richTextBox_log.SelectionStart = richTextBox_log.TextLength;
             richTextBox_log.SelectionLength = 0;
             richTextBox_log.SelectionColor = color;
-            richTextBox_log.AppendText(message + Environment.NewLine);
+            richTextBox_log.AppendText(systemEvent.ToString() + Environment.NewLine);
 
             if (richTextBox_log.Lines.Length > 200)
             {
