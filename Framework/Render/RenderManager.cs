@@ -51,8 +51,7 @@ namespace Framework.Render
                     renderer.TextureFactory,
                     renderer.MaterialFactory,
                     renderer.ShaderFactory,
-                    renderer.MeshFactory,
-                    options.ShaderCachePath
+                    renderer.MeshFactory
                 );
 
                 renderGraph = new RenderGraph(renderer, renderer.TextureFactory);

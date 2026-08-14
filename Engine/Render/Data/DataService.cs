@@ -20,7 +20,7 @@ namespace Engine.Render.Data
         IMaterialFactory materialFactory,
         IShaderProgramFactory shaderFactory,
         IMeshFactory meshFactory,
-        string cacheDirectory) : IDataService
+        string cacheDirectory = "Resources/Data/Shaders/Cache") : IDataService
     {
         private IBuffer fullscreenTriangleBuffer;
         private ITexture defaultAlbedoTexture;

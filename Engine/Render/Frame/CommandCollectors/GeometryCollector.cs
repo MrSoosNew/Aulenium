@@ -10,8 +10,16 @@ namespace Engine.Render.Frame.CommandCollectors
 {
     public class GeometryCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "mesh_medium_material.json";
-        private const string DefaultMeshKey = "cube.json";
+        private readonly string defaultMaterialKey;
+        private readonly string defaultMeshKey;
+
+        public GeometryCollector(
+            string defaultMaterialKey = "mesh_medium_material.json",
+            string defaultMeshKey = "cube.json")
+        {
+            this.defaultMaterialKey = defaultMaterialKey;
+            this.defaultMeshKey = defaultMeshKey;
+        }
 
         public void Collect(
             IEntityDatabase database,
@@ -30,14 +38,14 @@ namespace Engine.Render.Frame.CommandCollectors
 
                 if (!resourceService.TryGetResource<Mesh>(meshKey, out _))
                 {
-                    meshKey = DefaultMeshKey;
+                    meshKey = defaultMeshKey;
                     ref var newMesh = ref database.GetComponent<MeshRenderer>(id);
                     newMesh.MeshKey = meshKey;
                 }
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
                 {
-                    materialKey = DefaultMaterialKey;
+                    materialKey = defaultMaterialKey;
                     ref var newMaterial = ref database.GetComponent<MaterialRenderer>(id);
                     newMaterial.MaterialKey = materialKey;
                 }

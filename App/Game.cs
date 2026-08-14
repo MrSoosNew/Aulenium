@@ -55,7 +55,6 @@ namespace App
                             options.Width = width;
                             options.Height = height;
                             options.VSync = false;
-                            options.ShaderCachePath = "Resources/Data/Shaders/Cache";
                         });
                 })
                 .ConfigureWorld(world =>

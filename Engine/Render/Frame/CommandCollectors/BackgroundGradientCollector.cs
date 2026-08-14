@@ -10,7 +10,12 @@ namespace Engine.Render.Frame.CommandCollectors
 {
     public class BackgroundGradientCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "background_gradient_material.json";
+        private readonly string defaultMaterialKey;
+
+        public BackgroundGradientCollector(string defaultMaterialKey = "background_gradient_material.json")
+        {
+            this.defaultMaterialKey = defaultMaterialKey;
+        }
 
         public void Collect(
             IEntityDatabase database,
@@ -30,7 +35,7 @@ namespace Engine.Render.Frame.CommandCollectors
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
                 {
-                    materialKey = DefaultMaterialKey;
+                    materialKey = defaultMaterialKey;
                     ref var newMaterial = ref database.GetComponent<MaterialRenderer>(id);
                     newMaterial.MaterialKey = materialKey;
                 }

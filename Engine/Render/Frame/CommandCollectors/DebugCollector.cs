@@ -9,7 +9,12 @@ namespace Engine.Render.Frame.CommandCollectors
 {
     public class DebugCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "debug_material.json";
+        private readonly string defaultMaterialKey;
+
+        public DebugCollector(string defaultMaterialKey = "debug_material.json")
+        {
+            this.defaultMaterialKey = defaultMaterialKey;
+        }
 
         public void Collect(
             IEntityDatabase database,
@@ -27,7 +32,7 @@ namespace Engine.Render.Frame.CommandCollectors
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
                 {
-                    materialKey = DefaultMaterialKey;
+                    materialKey = defaultMaterialKey;
                     ref var newDebug = ref database.GetComponent<Debug>(id);
                     newDebug.MaterialKey = materialKey;
                 }

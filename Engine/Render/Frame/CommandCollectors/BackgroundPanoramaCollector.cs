@@ -10,7 +10,12 @@ namespace Engine.Render.Frame.CommandCollectors
 {
     public class BackgroundPanoramaCollector : IFrameCommandCollector
     {
-        private const string DefaultMaterialKey = "background_panorama_material.json";
+        private readonly string defaultMaterialKey;
+
+        public BackgroundPanoramaCollector(string defaultMaterialKey = "background_panorama_material.json")
+        {
+            this.defaultMaterialKey = defaultMaterialKey;
+        }
 
         public void Collect(
             IEntityDatabase database,
@@ -30,7 +35,7 @@ namespace Engine.Render.Frame.CommandCollectors
 
                 if (!resourceService.TryGetResource<Material>(materialKey, out _))
                 {
-                    materialKey = DefaultMaterialKey;
+                    materialKey = defaultMaterialKey;
                     ref var newMaterial = ref database.GetComponent<MaterialRenderer>(id);
                     newMaterial.MaterialKey = materialKey;
                 }

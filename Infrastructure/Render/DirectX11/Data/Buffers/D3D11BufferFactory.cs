@@ -77,10 +77,10 @@ namespace Infrastructure.Render.DirectX11.Data.Buffers
         {
             var vertices = new[]
             {
-            new Vertex(new Vector3(-1, -1, 0), Vector3.Zero, Vector3.UnitY, new Vector2(0, 1), Color32.White),
-            new Vertex(new Vector3(3, -1, 0), Vector3.Zero, Vector3.UnitY, new Vector2(2, 1), Color32.White),
-            new Vertex(new Vector3(-1, 3, 0), Vector3.Zero, Vector3.UnitY, new Vector2(0, -1), Color32.White)
-        };
+                new Vertex(new Vector3(-1, -1, 0), Vector3.Zero, Vector3.UnitY, new Vector2(0, 1), Color32.White),
+                new Vertex(new Vector3(3, -1, 0), Vector3.Zero, Vector3.UnitY, new Vector2(2, 1), Color32.White),
+                new Vertex(new Vector3(-1, 3, 0), Vector3.Zero, Vector3.UnitY, new Vector2(0, -1), Color32.White)
+            };
 
             var buffer = CreateVertexBuffer(vertices);
 
