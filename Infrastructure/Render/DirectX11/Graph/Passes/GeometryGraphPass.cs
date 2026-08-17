@@ -40,17 +40,17 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             var bindFlags = TextureBindFlags.RenderTarget | TextureBindFlags.ShaderResource;
 
             var albedoDesc = TextureDescription.FullScreen(
-                TextureClearValue.ColorTarget(ColorHDR.Black), 
+                1, TextureClearValue.ColorTarget(ColorHDR.Black), 
                 TextureFormat.Rgba32, bindFlags, 
                 TextureDimension.Texture2D, 1);
 
             var normalDesc = TextureDescription.FullScreen(
-                TextureClearValue.ColorTarget(new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f)), 
+                1, TextureClearValue.ColorTarget(new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f)), 
                 TextureFormat.Rgba16_Float, bindFlags, 
                 TextureDimension.Texture2D, 1);
 
             var pbrDesc = TextureDescription.FullScreen(
-                TextureClearValue.ColorTarget(ColorHDR.Black), 
+                1, TextureClearValue.ColorTarget(ColorHDR.Black), 
                 TextureFormat.Rgba32, bindFlags, 
                 TextureDimension.Texture2D, 1);
 

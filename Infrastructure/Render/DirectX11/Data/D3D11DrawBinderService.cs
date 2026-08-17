@@ -18,8 +18,8 @@ namespace Infrastructure.Render.DirectX11.Data
     public class D3D11DrawBinderService
     {
         private readonly ID3D11DeviceContext context;
-        private readonly IBufferFactory bufferFactory;
-        private readonly ISamplerStateFactory samplerFactory;
+        private readonly D3D11BufferFactory bufferFactory;
+        private readonly D3D11SamplerStateFactory samplerFactory;
 
         private readonly ID3D11ShaderResourceView[] textureSlotCache = new ID3D11ShaderResourceView[8];
         private readonly ID3D11SamplerState[] samplerSlotCache = new ID3D11SamplerState[8];
@@ -31,8 +31,8 @@ namespace Infrastructure.Render.DirectX11.Data
 
         public D3D11DrawBinderService(
             ID3D11DeviceContext context,
-            IBufferFactory bufferFactory,
-            ISamplerStateFactory samplerFactory)
+            D3D11BufferFactory bufferFactory,
+            D3D11SamplerStateFactory samplerFactory)
         {
             this.context = context ?? throw new ArgumentNullException(nameof(context));
             this.bufferFactory = bufferFactory ?? throw new ArgumentNullException(nameof(bufferFactory));
@@ -40,35 +40,26 @@ namespace Infrastructure.Render.DirectX11.Data
         }
 
         public bool PrepareDraw(
-            IBuffer vertexBuffer,
-            IShaderProgram shader,
-            IMaterial material,
-            out D3D11ShaderProgram dxShader,
-            out D3D11Material dxMaterial)
+            D3D11Buffer vertexBuffer,
+            D3D11ShaderProgram shader,
+            D3D11Material material)
         {
-            dxShader = null;
-            dxMaterial = null;
-
             if (shader == null || vertexBuffer == null)
                 return false;
 
-            dxShader = (D3D11ShaderProgram)shader;
-            dxMaterial = (D3D11Material)material;
+            BindShader(shader);
+            BindConstantBuffer(shader);
+            BindTextures(material, shader);
+            BindSamplers(shader);
 
-            BindShader(dxShader);
-            BindConstantBuffer(dxShader);
-            BindTextures(dxMaterial, dxShader);
-            BindSamplers(dxShader);
+            shader.ResetState();
 
             return true;
         }
 
-        public void BindVertexBuffer(IBuffer vertexBuffer)
+        public void BindVertexBuffer(D3D11Buffer vertexBuffer)
         {
-            if (vertexBuffer is not D3D11Buffer dxBuffer)
-                return;
-
-            var rawBuffer = dxBuffer.Buffer;
+            var rawBuffer = vertexBuffer.Buffer;
             if (rawBuffer != null && activeVertexBuffer != rawBuffer)
             {
                 activeVertexBuffer = rawBuffer;
@@ -76,12 +67,9 @@ namespace Infrastructure.Render.DirectX11.Data
             }
         }
 
-        public void BindIndexBuffer(IBuffer indexBuffer)
+        public void BindIndexBuffer(D3D11Buffer indexBuffer)
         {
-            if (indexBuffer is not D3D11Buffer dxBuffer)
-                return;
-
-            var rawBuffer = dxBuffer.Buffer;
+            var rawBuffer = indexBuffer.Buffer;
             if (rawBuffer != null && activeIndexBuffer != rawBuffer)
             {
                 activeIndexBuffer = rawBuffer;
@@ -122,29 +110,23 @@ namespace Infrastructure.Render.DirectX11.Data
         {
             int maxSlot = 0;
 
-            if (material.AlbedoTexture is D3D11Texture albedo)
-            {
-                textureSlotCache[0] = albedo.ShaderResourceView;
-                maxSlot = (int)MathUtils.Max(maxSlot, 1);
-            }
+            var albedo = material.AlbedoTexture as D3D11Texture;
+            var normal = material.NormalTexture as D3D11Texture;
 
-            if (material.NormalTexture is D3D11Texture normal)
-            {
-                textureSlotCache[1] = normal.ShaderResourceView;
-                maxSlot = (int)MathUtils.Max(maxSlot, 2);
-            }
+            textureSlotCache[0] = albedo.ShaderResourceView;
+            textureSlotCache[1] = normal.ShaderResourceView;
+
+            maxSlot = (int)MathUtils.Max(maxSlot, 2);
 
             var boundTextures = shader.GetBoundTextures();
             if (!boundTextures.IsEmpty)
             {
                 for (int slot = 0; slot < boundTextures.Length; slot++)
                 {
-                    var texture = boundTextures[slot];
-                    if (texture == null)
+                    if (boundTextures[slot] == null)
                         continue;
 
-                    if (texture is D3D11Texture tex)
-                        textureSlotCache[slot] = tex.ShaderResourceView;
+                    textureSlotCache[slot] = (boundTextures[slot] as D3D11Texture).ShaderResourceView;
 
                     maxSlot = (int)MathUtils.Max(maxSlot, slot + 1);
                 }
@@ -171,13 +153,10 @@ namespace Infrastructure.Render.DirectX11.Data
                 if (!samplerDesc.HasValue)
                     continue;
 
-                var iSampler = samplerFactory.CreateSamplerState(samplerDesc.Value);
+                var sampler = samplerFactory.CreateSamplerState(samplerDesc.Value) as D3D11SamplerState;
 
-                if (iSampler is D3D11SamplerState dxSampler && dxSampler.State != null)
-                {
-                    samplerSlotCache[slot] = dxSampler.State;
-                    maxSlot = (int)MathUtils.Max(maxSlot, slot + 1);
-                }
+                samplerSlotCache[slot] = sampler.State;
+                maxSlot = (int)MathUtils.Max(maxSlot, slot + 1);
             }
 
             if (maxSlot > 0)

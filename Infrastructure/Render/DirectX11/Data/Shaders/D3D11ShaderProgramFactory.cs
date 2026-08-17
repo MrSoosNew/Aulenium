@@ -7,18 +7,10 @@ using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.Data.Shaders
 {
-    public class D3D11ShaderProgramFactory : IShaderProgramFactory
+    public class D3D11ShaderProgramFactory(ID3D11Device device, D3D11BufferFactory bufferFactory, IShaderCompiler shaderCompiler) : IShaderProgramFactory
     {
-        private readonly IBufferFactory bufferFactory;
-        private readonly D3D11VertexStageProcessor vertexProcessor;
-        private readonly D3D11PixelStageProcessor pixelProcessor;
-
-        public D3D11ShaderProgramFactory(ID3D11Device device, IBufferFactory bufferFactory, IShaderCompiler shaderCompiler)
-        {
-            this.bufferFactory = bufferFactory;
-            this.vertexProcessor = new D3D11VertexStageProcessor(device, shaderCompiler);
-            this.pixelProcessor = new D3D11PixelStageProcessor(device, shaderCompiler);
-        }
+        private readonly D3D11VertexStageProcessor vertexProcessor = new(device, shaderCompiler);
+        private readonly D3D11PixelStageProcessor pixelProcessor = new(device, shaderCompiler);
 
         public IShaderProgram CreateShaderProgram(ShaderProgram programResource, string cacheDirectory = null)
         {

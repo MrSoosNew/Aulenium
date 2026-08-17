@@ -5,29 +5,59 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
 {
     public class D3D11Texture : ITexture
     {
-        public TextureDescription Description { get; }
+        private readonly ID3D11Resource resource;
+        private readonly TextureDescription description;
+        private readonly ID3D11RenderTargetView[] rtvs;
+        private readonly ID3D11DepthStencilView[] dsvs;
+        private readonly ID3D11ShaderResourceView srv;
 
-        public ID3D11ShaderResourceView ShaderResourceView { get; }
-        public ID3D11RenderTargetView RenderTargetView { get; }
-        public ID3D11DepthStencilView DepthStencilView { get; }
+        public ID3D11Resource Resource => resource;
+        public TextureDescription Description => description;
+        public ID3D11ShaderResourceView? ShaderResourceView => srv;
+        public ID3D11RenderTargetView[]? RenderTargetViews => rtvs;
+        public ID3D11DepthStencilView[]? DepthStencilViews => dsvs;
 
         public D3D11Texture(
-            in TextureDescription desc,
+            in TextureDescription description,
+            ID3D11Resource resource,
             ID3D11ShaderResourceView srv = null,
-            ID3D11RenderTargetView rtv = null,
-            ID3D11DepthStencilView dsv = null)
+            ID3D11RenderTargetView[] rtvs = null,
+            ID3D11DepthStencilView[] dsvs = null)
         {
-            Description = desc;
-            ShaderResourceView = srv;
-            RenderTargetView = rtv;
-            DepthStencilView = dsv;
+            this.resource = resource ?? throw new ArgumentNullException(nameof(resource));
+            this.description = description;
+            this.srv = srv;
+            this.rtvs = rtvs ?? [];
+            this.dsvs = dsvs ?? [];
+        }
+
+        public ID3D11RenderTargetView? GetRenderTargetViewSlice(int slice = 0)
+        {
+            if (slice < 0 || slice >= rtvs.Length)
+                return null;
+
+            return rtvs[slice];
+        }
+
+        public ID3D11DepthStencilView? GetDepthStencilViewSlice(int slice = 0)
+        {
+            if (slice < 0 || slice >= dsvs.Length)
+                return null;
+
+            return dsvs[slice];
         }
 
         public void Dispose()
         {
-            ShaderResourceView?.Dispose();
-            RenderTargetView?.Dispose();
-            DepthStencilView?.Dispose();
+            srv?.Dispose();
+
+            foreach (var rtv in rtvs)
+                rtv?.Dispose();
+
+            foreach (var dsv in dsvs)
+                dsv?.Dispose();
+
+            Resource?.Dispose();
         }
     }
 }

@@ -9,17 +9,12 @@ namespace Infrastructure.Resources.Adapters
     public static class ImageSharpAdapter
     {
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        private readonly struct Half4
+        private readonly struct Half4(Half r, Half g, Half b, Half a)
         {
-            public readonly Half R;
-            public readonly Half G;
-            public readonly Half B;
-            public readonly Half A;
-
-            public Half4(Half r, Half g, Half b, Half a)
-            {
-                R = r; G = g; B = b; A = a;
-            }
+            public readonly Half R = r;
+            public readonly Half G = g;
+            public readonly Half B = b;
+            public readonly Half A = a;
         }
 
         public static byte[] ConvertToEngineFormat(Image image, TextureFormat targetFormat)

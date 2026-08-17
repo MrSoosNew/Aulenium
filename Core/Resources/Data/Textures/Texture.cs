@@ -13,9 +13,12 @@
 
     public enum TextureDimension
     {
+        Texture1D,
         Texture2D,
-        TextureCube,
-        Texture3D
+        Texture2DArray,
+        Texture3D,
+        TextureCube
+
     }
 
     public readonly record struct TextureMetaData

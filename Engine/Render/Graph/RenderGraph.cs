@@ -339,15 +339,17 @@ namespace Engine.Render.Graph
 
         private void ClearResourceIfRequired(ITexture texture, TextureDescription description)
         {
-            switch (description.ClearValue.Mode)
+            var clearValue = description.ClearValue;
+
+            switch (clearValue.Mode)
             {
                 case TextureClearMode.Disable:
                     return;
                 case TextureClearMode.Color:
-                    renderer.ClearColorTarget(texture, description.ClearValue.Color);
+                    renderer.ClearColorTargetSlice(texture, clearValue.Slice, clearValue.Color);
                     return;
                 case TextureClearMode.Depth:
-                    renderer.ClearDepthTarget(texture, description.ClearValue.Depth);
+                    renderer.ClearDepthTargetSlice(texture, clearValue.Slice, clearValue.Depth);
                     return;
             }
         }

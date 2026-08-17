@@ -1,4 +1,4 @@
-﻿namespace Core.Render.Graph
+﻿namespace Core.Render.Data.Textures
 {
     public readonly record struct TextureHandle
     {

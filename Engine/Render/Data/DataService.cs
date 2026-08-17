@@ -93,8 +93,7 @@ namespace Engine.Render.Data
                 var desc = new TextureDescription(
                     resource.Data.Width,
                     resource.Data.Height,
-                    1,
-                    1,
+                    1, 1, 1, 1,
                     TextureClearValue.None,
                     resource.MetaData.Format,
                     resource.MetaData.Dimension,

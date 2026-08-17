@@ -1,4 +1,6 @@
-﻿namespace Core.Render.Graph
+﻿using Core.Render.Data.Textures;
+
+namespace Core.Render.Graph
 {
     public class GraphNode(IGraphPass pass)
     {

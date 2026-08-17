@@ -8,17 +8,8 @@ using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.Data.Buffers
 {
-    public class D3D11BufferFactory : IBufferFactory
+    public class D3D11BufferFactory(ID3D11Device device, ID3D11DeviceContext context) : IBufferFactory
     {
-        private readonly ID3D11Device device;
-        private readonly ID3D11DeviceContext context;
-
-        public D3D11BufferFactory(ID3D11Device device, ID3D11DeviceContext context)
-        {
-            this.device = device;
-            this.context = context;
-        }
-
         public IBuffer CreateVertexBuffer(Vertex[] vertices)
         {
             int size = Marshal.SizeOf<Vertex>() * vertices.Length;

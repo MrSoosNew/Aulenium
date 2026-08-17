@@ -4,12 +4,8 @@ using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.States.SamplerStates
 {
-    public class D3D11SamplerFactory : ISamplerStateFactory
+    public class D3D11SamplerStateFactory(ID3D11Device device) : ISamplerStateFactory
     {
-        private readonly ID3D11Device device;
-
-        public D3D11SamplerFactory(ID3D11Device device) => this.device = device;
-
         public ISamplerState CreateSamplerState(SamplerStateDescription description)
         {
             var desc = new SamplerDescription

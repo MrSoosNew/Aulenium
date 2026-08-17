@@ -3,12 +3,8 @@ using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.States.RenderStates
 {
-    public class D3D11StateFactory : IRenderStateFactory
+    public class D3D11RenderStateFactory(ID3D11Device device) : IRenderStateFactory
     {
-        private readonly ID3D11Device device;
-
-        public D3D11StateFactory(ID3D11Device device) => this.device = device;
-
         public IRasterizerState CreateRasterizerState(RasterizerStateDescription description)
         {
             var desc = new RasterizerDescription

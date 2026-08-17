@@ -147,17 +147,17 @@ namespace App
             CreateMeshRenderer("cube.json", "mesh_metal_material.json", new Vector3(4, 0, 4), Vector3.One);
             CreateMeshRenderer("cube.json", "mesh_medium_material.json", new Vector3(0, -1.5f, 0), new Vector3(10, 0.5f, 10));
 
-            CreatePointLight("light_point_material.json", new Vector3(0, 3, -8), ColorHDR.Yellow, 4f, 20);
-            CreatePointLight("light_point_material.json", new Vector3(0, 3, 8), ColorHDR.Purple, 4f, 20);
-            CreatePointLight("light_point_material.json", new Vector3(-8, 3, 0), ColorHDR.Green, 4f, 20);
-            CreatePointLight("light_point_material.json", new Vector3(8, 3, 0), ColorHDR.Blue, 4f, 20);
+            CreatePointLight("light_point_material.json", new Vector3(0, 3, -8), ColorHDR.Yellow, 3f, 20);
+            CreatePointLight("light_point_material.json", new Vector3(0, 3, 8), ColorHDR.Purple, 3f, 20);
+            CreatePointLight("light_point_material.json", new Vector3(-8, 3, 0), ColorHDR.Green, 3f, 20);
+            CreatePointLight("light_point_material.json", new Vector3(8, 3, 0), ColorHDR.Blue, 3f, 20);
+
+            CreateSpotLight("light_spot_material.json", new Vector3(-4, 3, -2), ColorHDR.White, 10f, 20);
 
             CreateAmbientLight("light_ambient_material.json", ColorHDR.White, 0.05f, 20);
 
             //CreateGradientBackground("background_gradient_material.json", Vector3.Zero, ColorHDR.Black, ColorHDR.White, 0.25f, 0, 20);
             CreatePanoramaBackground("background_panorama_material.json", Vector3.Zero, 20);
-
-            // CreateSpotLight("light_spot_material.json", new Vector3(0, 3, -2), ColorHDR.White, 10f, 20);
             
             //CreateDebug("debug_material.json", DebugMode.Normal);
         }

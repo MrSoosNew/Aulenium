@@ -1,4 +1,5 @@
-﻿using Core.Render.Frame;
+﻿using Core.Render.Data.Textures;
+using Core.Render.Frame;
 using Core.Render.Graph;
 using Core.Render.States.RenderStates;
 using Core.Render.States.SamplerStates;

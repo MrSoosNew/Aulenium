@@ -1,5 +1,4 @@
-﻿using Core.Render.Data.Textures;
-using Math.Color;
+﻿using Math.Color;
 using Vortice.Direct3D11;
 using Vortice.Mathematics;
 
@@ -14,28 +13,28 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
         private readonly ID3D11RenderTargetView[] activeRTVs = new ID3D11RenderTargetView[MaxRenderTargets];
 
         private int activeRTVCount;
-        private ID3D11DepthStencilView activeDSV;
+        private ID3D11DepthStencilView? activeDSV;
 
-        public ITexture CurrentTarget { get; private set; }
+        public D3D11Texture? CurrentTarget { get; private set; }
 
         public D3D11TextureService(ID3D11DeviceContext context)
         {
             this.context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
-        public void SetColorAndDepthTarget(
-            ITexture target,
-            ITexture depthTarget)
+        public void SetColorAndDepthTarget(D3D11Texture colorTarget, D3D11Texture depthTarget)
         {
-            ValidateTarget(target);
-            ValidateDepthTarget(depthTarget);
+            SetColorAndDepthTargetSlice(colorTarget, 0, depthTarget, 0);
+        }
 
-            var rtv = GetRenderTargetView(target);
-            var dsv = GetDepthStencilView(depthTarget);
+        public void SetColorAndDepthTargetSlice(D3D11Texture colorTarget, int colorSlice, D3D11Texture depthTarget, int depthSlice)
+        {
+            var rtv = GetRequiredRTV(colorTarget, colorSlice, nameof(colorTarget));
+            var dsv = GetRequiredDSV(depthTarget, depthSlice, nameof(depthTarget));
 
             if (IsSameSingleTargetState(rtv, dsv))
             {
-                CurrentTarget = target;
+                CurrentTarget = colorTarget;
                 return;
             }
 
@@ -44,20 +43,23 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             activeRTVs[0] = rtv;
             activeRTVCount = 1;
             activeDSV = dsv;
-            CurrentTarget = target;
+            CurrentTarget = colorTarget;
 
             context.OMSetRenderTargets(1, activeRTVs, activeDSV);
         }
 
-        public void SetColorTargetOnly(ITexture target)
+        public void SetColorTargetOnly(D3D11Texture target)
         {
-            ValidateTarget(target);
+            SetColorTargetSliceOnly(target, 0);
+        }
 
-            var rtv = GetRenderTargetView(target);
+        public void SetColorTargetSliceOnly(D3D11Texture colorTarget, int slice)
+        {
+            var rtv = GetRequiredRTV(colorTarget, slice, nameof(colorTarget));
 
             if (IsSameSingleTargetState(rtv, null))
             {
-                CurrentTarget = target;
+                CurrentTarget = colorTarget;
                 return;
             }
 
@@ -66,16 +68,19 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             activeRTVs[0] = rtv;
             activeRTVCount = 1;
             activeDSV = null;
-            CurrentTarget = target;
+            CurrentTarget = colorTarget;
 
             context.OMSetRenderTargets(1, activeRTVs, null);
         }
 
-        public void SetDepthTargetOnly(ITexture depthTarget)
+        public void SetDepthTargetOnly(D3D11Texture depthTarget)
         {
-            ValidateDepthTarget(depthTarget);
+            SetDepthTargetSliceOnly(depthTarget, 0);
+        }
 
-            var dsv = GetDepthStencilView(depthTarget);
+        public void SetDepthTargetSliceOnly(D3D11Texture depthTarget, int slice)
+        {
+            var dsv = GetRequiredDSV(depthTarget, slice, nameof(depthTarget));
 
             if (IsSameDepthOnlyState(dsv))
             {
@@ -92,19 +97,17 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             context.OMSetRenderTargets(0, activeRTVs, activeDSV);
         }
 
-        public void SetColorsAndDepthTargets(ITexture[] colorTargets, ITexture depthTarget)
+        public void SetColorsAndDepthTargets(D3D11Texture[] colorTargets, D3D11Texture depthTarget)
         {
-            ValidateRenderTargets(colorTargets);
-            ValidateDepthTarget(depthTarget);
-
-            var dsv = GetDepthStencilView(depthTarget);
+            ValidateColorTargetsArray(colorTargets);
+            var dsv = GetRequiredDSV(depthTarget, 0, nameof(depthTarget));
 
             CacheRenderTargetViews(colorTargets);
 
             if (!IsSameMultiTargetState(colorTargets.Length, dsv))
                 ApplyMultiTargetState(colorTargets.Length, dsv);
 
-            CurrentTarget = GetPrimaryTarget(colorTargets);
+            CurrentTarget = colorTargets[0];
 
             ClearRenderTargetCache(colorTargets.Length);
         }
@@ -117,38 +120,55 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             context.RSSetViewport(x, y, width, height);
         }
 
-        public void ClearRenderTarget(ITexture target, ColorHDR color)
+        public void ClearRenderTarget(D3D11Texture target, ColorHDR color)
         {
-            var dxTarget = target as D3D11Texture;
+            ArgumentNullException.ThrowIfNull(target);
 
-            if (dxTarget?.RenderTargetView == null)
+            if (target.RenderTargetViews == null)
                 return;
 
-            context.ClearRenderTargetView(dxTarget.RenderTargetView, FromColorHDR(color));
+            var color4 = FromColorHDR(color);
+            foreach (var rtv in target.RenderTargetViews)
+            {
+                if (rtv != null)
+                    context.ClearRenderTargetView(rtv, color4);
+            }
         }
 
-        public void ClearRenderTargets(ITexture[] targets, ColorHDR color)
+        public void ClearRenderTargetSlice(D3D11Texture target, int slice, ColorHDR color)
+        {
+            var rtv = GetRequiredRTV(target, slice, nameof(target));
+
+            context.ClearRenderTargetView(rtv, FromColorHDR(color));
+        }
+
+        public void ClearRenderTargets(D3D11Texture[] targets, ColorHDR color)
         {
             if (targets == null || targets.Length == 0)
                 return;
 
-            var color4 = FromColorHDR(color);
-
             foreach (var target in targets)
+                ClearRenderTarget(target, color);
+        }
+
+        public void ClearDepthBuffer(D3D11Texture depthTarget, float depth = 1.0f)
+        {
+            ArgumentNullException.ThrowIfNull(depthTarget);
+
+            if (depthTarget.DepthStencilViews == null)
+                return;
+
+            foreach (var dsv in depthTarget.DepthStencilViews)
             {
-                if (target is D3D11Texture dxTarget && dxTarget.RenderTargetView != null)
-                    context.ClearRenderTargetView(dxTarget.RenderTargetView, color4);
+                if (dsv != null)
+                    context.ClearDepthStencilView(dsv, DepthStencilClearFlags.Depth, depth, 0);
             }
         }
 
-        public void ClearDepthBuffer(ITexture depthTarget, float depth = 1.0f)
+        public void ClearDepthBufferSlice(D3D11Texture depthTarget, int slice, float depth = 1.0f)
         {
-            var dxTarget = depthTarget as D3D11Texture;
-
-            if (dxTarget?.DepthStencilView == null)
-                return;
-
-            context.ClearDepthStencilView(dxTarget.DepthStencilView, DepthStencilClearFlags.Depth, depth, 0);
+            var dsv = GetRequiredDSV(depthTarget, slice, nameof(depthTarget));
+            context.ClearDepthStencilView(dsv, DepthStencilClearFlags.Depth, depth, 0);
         }
 
         public void ResetTracking()
@@ -161,79 +181,57 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             CurrentTarget = null;
         }
 
-        private static void ValidateTarget(ITexture target)
+        private static ID3D11RenderTargetView GetRequiredRTV(D3D11Texture target, int slice, string paramName)
         {
-            ArgumentNullException.ThrowIfNull(target);
+            ArgumentNullException.ThrowIfNull(target, paramName);
 
-            if (target is not D3D11Texture)
-                throw new ArgumentException("Render target должен быть D3D11Texture", nameof(target));
+            var rtv = target.GetRenderTargetViewSlice(slice);
 
-            if (GetRenderTargetView(target) == null)
-                throw new ArgumentException("Render target не содержит RenderTargetView", nameof(target));
+            return rtv ?? throw new ArgumentException($"Render target не содержит RTV для слайса {slice}", paramName);
         }
 
-        private static void ValidateDepthTarget(ITexture depthTarget)
+        private static ID3D11DepthStencilView GetRequiredDSV(D3D11Texture depthTarget, int slice, string paramName)
         {
-            ArgumentNullException.ThrowIfNull(depthTarget);
+            ArgumentNullException.ThrowIfNull(depthTarget, paramName);
 
-            if (depthTarget is not D3D11Texture)
-                throw new ArgumentException("Depth target должен быть D3D11Texture", nameof(depthTarget));
+            var dsv = depthTarget.GetDepthStencilViewSlice(slice);
 
-            if (GetDepthStencilView(depthTarget) == null)
-                throw new ArgumentException("Depth target не содержит DepthStencilView", nameof(depthTarget));
+            return dsv ?? throw new ArgumentException($"Depth target не содержит DSV для слайса {slice}", paramName);
         }
 
-        private static void ValidateRenderTargets(ITexture[] colorTargets)
+        private static void ValidateColorTargetsArray(D3D11Texture[] colorTargets)
         {
             ArgumentNullException.ThrowIfNull(colorTargets);
 
             if (colorTargets.Length == 0)
-                throw new ArgumentException("Необходимо указать хотя бы один render target", nameof(colorTargets));
+                throw new ArgumentException("Необходимо указать хотя бы один color target", nameof(colorTargets));
 
             if (colorTargets.Length > MaxRenderTargets)
-                throw new ArgumentOutOfRangeException(nameof(colorTargets), $"Количество render targets не может превышать {MaxRenderTargets}");
+                throw new ArgumentOutOfRangeException(nameof(colorTargets), $"Количество color targets не может превышать {MaxRenderTargets}");
 
-            foreach (var target in colorTargets)
-                ValidateTarget(target);
+            for (int i = 0; i < colorTargets.Length; i++)
+                ArgumentNullException.ThrowIfNull(colorTargets[i], $"{nameof(colorTargets)}[{i}]");
         }
 
-        private void CacheRenderTargetViews(ITexture[] colorTargets)
+        private void CacheRenderTargetViews(D3D11Texture[] colorTargets)
         {
             for (int i = 0; i < colorTargets.Length; i++)
-                pendingRTVs[i] = GetRenderTargetView(colorTargets[i]);
+                pendingRTVs[i] = GetRequiredRTV(colorTargets[i], 0, $"{nameof(colorTargets)}[{i}]");
         }
 
-        private bool IsSameSingleTargetState(ID3D11RenderTargetView rtv, ID3D11DepthStencilView dsv)
+        private bool IsSameSingleTargetState(ID3D11RenderTargetView rtv, ID3D11DepthStencilView? dsv)
         {
-            var expectedRTVCount = rtv != null ? 1 : 0;
-
-            if (activeRTVCount != expectedRTVCount)
-                return false;
-
-            if (activeDSV != dsv)
-                return false;
-
-            if (rtv != null && activeRTVs[0] != rtv)
-                return false;
-
-            return true;
+            return activeRTVCount == 1 && activeRTVs[0] == rtv && activeDSV == dsv;
         }
 
-        private bool IsSameDepthOnlyState(
-            ID3D11DepthStencilView dsv)
+        private bool IsSameDepthOnlyState(ID3D11DepthStencilView dsv)
         {
-            if (activeRTVCount != 0)
-                return false;
-
-            return activeDSV == dsv;
+            return activeRTVCount == 0 && activeDSV == dsv;
         }
 
         private bool IsSameMultiTargetState(int targetCount, ID3D11DepthStencilView dsv)
         {
-            if (activeRTVCount != targetCount)
-                return false;
-
-            if (activeDSV != dsv)
+            if (activeRTVCount != targetCount || activeDSV != dsv)
                 return false;
 
             for (int i = 0; i < targetCount; i++)
@@ -265,21 +263,6 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
         private void ClearRenderTargetCache(int count)
         {
             Array.Clear(pendingRTVs, 0, count);
-        }
-
-        private static ITexture GetPrimaryTarget(ITexture[] colorTargets)
-        {
-            return colorTargets.Length > 0 ? colorTargets[0] : null;
-        }
-
-        private static ID3D11RenderTargetView GetRenderTargetView(ITexture target)
-        {
-            return (target as D3D11Texture)?.RenderTargetView;
-        }
-
-        private static ID3D11DepthStencilView GetDepthStencilView(ITexture target)
-        {
-            return (target as D3D11Texture)?.DepthStencilView;
         }
 
         private static Color4 FromColorHDR(ColorHDR color)

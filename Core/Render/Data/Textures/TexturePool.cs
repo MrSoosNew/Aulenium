@@ -1,6 +1,4 @@
-﻿using Core.Render.Data.Textures;
-
-namespace Core.Render.Graph
+﻿namespace Core.Render.Data.Textures
 {
     public class TexturePool : IDisposable
     {

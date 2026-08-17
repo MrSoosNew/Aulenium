@@ -3,22 +3,22 @@ using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
 using Core.Render.States.SamplerStates;
 using Infrastructure.Render.DirectX11.Data.Buffers;
+using Infrastructure.Render.DirectX11.Data.Textures;
 using SharpGen.Runtime;
 using System.Runtime.CompilerServices;
 using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.Data.Shaders
 {
-    public class D3D11ShaderProgram(ID3D11VertexShader vs, ID3D11PixelShader ps, ID3D11InputLayout layout, IBuffer constantBuffer) : IShaderProgram
+    public class D3D11ShaderProgram(ID3D11VertexShader vs, ID3D11PixelShader ps, ID3D11InputLayout layout, D3D11Buffer constantBuffer) : IShaderProgram
     {
-        public ID3D11VertexShader VertexShader { get; } = vs;
-        public ID3D11PixelShader PixelShader { get; } = ps;
-        public ID3D11InputLayout InputLayout { get; } = layout;
-
-        private readonly D3D11ConstantBufferWriter bufferWriter = new((D3D11Buffer)constantBuffer);
-
-        private readonly ITexture[] boundTextures = new ITexture[8];
+        private readonly D3D11ConstantBufferWriter bufferWriter = new(constantBuffer);
+        private readonly D3D11Texture[] boundTextures = new D3D11Texture[8];
         private readonly SamplerStateDescription?[] boundSamplers = new SamplerStateDescription?[8];
+
+        public ID3D11VertexShader VertexShader => vs;
+        public ID3D11PixelShader PixelShader => ps;
+        public ID3D11InputLayout InputLayout => layout;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetConstants<T>(T constants) where T : unmanaged
@@ -33,7 +33,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
             if ((uint)slot >= (uint)boundTextures.Length)
                 throw new ArgumentOutOfRangeException(nameof(slot), $"Слот должен быть от 0 до {boundTextures.Length - 1}");
 
-            boundTextures[slot] = texture;
+            boundTextures[slot] = (D3D11Texture)texture;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -52,7 +52,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
 
         public IBuffer GetConstantBuffer()
         {
-            return (D3D11Buffer)constantBuffer;
+            return constantBuffer;
         }
 
         public ReadOnlySpan<ITexture> GetBoundTextures() => boundTextures;
@@ -68,9 +68,9 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
 
         public void Dispose()
         {
-            VertexShader?.Dispose();
-            PixelShader?.Dispose();
-            InputLayout?.Dispose();
+            vs?.Dispose();
+            ps?.Dispose();
+            layout?.Dispose();
             constantBuffer?.Dispose();
             Array.Clear(boundTextures, 0, boundTextures.Length);
             Array.Clear(boundSamplers, 0, boundSamplers.Length);
