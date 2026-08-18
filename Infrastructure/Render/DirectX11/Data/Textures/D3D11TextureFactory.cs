@@ -22,9 +22,11 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
 
             return desc.Dimension switch
             {
+                TextureDimension.Texture1D => D3D11Texture1DCreator.Create(device, desc, initialPixels),
                 TextureDimension.Texture2D => D3D11Texture2DCreator.Create(device, desc, initialPixels),
                 TextureDimension.Texture2DArray => D3D11Texture2DArrayCreator.Create(device, desc, initialPixels),
-
+                TextureDimension.TextureCube => D3D11TextureCubeCreator.Create(device, desc, initialPixels),
+                TextureDimension.Texture3D => D3D11Texture3DCreator.Create(device, desc, initialPixels),
                 _ => throw new NotSupportedException($"Dimension {desc.Dimension} пока не поддерживается фабрикой.")
             };
         }
@@ -32,14 +34,11 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
         public ITexture CreateSolidColorTexture(Color32 color)
         {
             var desc = TextureDescription.Absolute(
-                1,
-                1,
-                1,
+                1, 1, 1,
                 TextureClearValue.None,
                 TextureFormat.Rgba32,
                 TextureBindFlags.ShaderResource,
-                TextureDimension.Texture2D,
-                1);
+                TextureDimension.Texture2D, 1);
 
             return CreateTexture(desc, color.ToArray());
         }

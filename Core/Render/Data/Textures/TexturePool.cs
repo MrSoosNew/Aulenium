@@ -1,15 +1,9 @@
 ﻿namespace Core.Render.Data.Textures
 {
-    public class TexturePool : IDisposable
+    public class TexturePool(ITextureFactory textureFactory) : IDisposable
     {
-        private readonly ITextureFactory textureFactory;
         private readonly Dictionary<TextureDescription, Stack<ITexture>> pool = [];
         private readonly List<ITexture> allTextures = [];
-
-        public TexturePool(ITextureFactory textureFactory)
-        {
-            this.textureFactory = textureFactory ?? throw new ArgumentNullException(nameof(textureFactory));
-        }
 
         public ITexture Get(in TextureDescription desc)
         {

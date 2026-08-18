@@ -29,8 +29,8 @@ namespace Framework.Render
             List<IGraphPass> passes,
             List<IFrameCommandCollector> collectors)
         {
-            this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-            this.resourceService = resourceService ?? throw new ArgumentNullException(nameof(resourceService));
+            this.renderer = renderer;
+            this.resourceService = resourceService;
             this.options = options ?? new RenderOptions();
             this.passes = passes ?? [];
             this.collectors = collectors ?? [];
@@ -45,16 +45,8 @@ namespace Framework.Render
             {
                 renderer.Initialize(options.WindowHandle, options.Width, options.Height);
 
-                renderDataService = new DataService(
-                    resourceService,
-                    renderer.BufferFactory,
-                    renderer.TextureFactory,
-                    renderer.MaterialFactory,
-                    renderer.ShaderFactory,
-                    renderer.MeshFactory
-                );
-
-                renderGraph = new RenderGraph(renderer, renderer.TextureFactory);
+                renderDataService = new DataService(resourceService, renderer);
+                renderGraph = new RenderGraph(renderer);
 
                 foreach (var pass in passes)
                     renderGraph.AddPass(pass);

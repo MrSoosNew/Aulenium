@@ -57,7 +57,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
 
         public ReadOnlySpan<ITexture> GetBoundTextures() => boundTextures;
 
-        public ReadOnlySpan<SamplerStateDescription?> GetBoundSamplers() => boundSamplers.AsSpan();
+        public ReadOnlySpan<SamplerStateDescription?> GetBoundSamplersDescriptions() => boundSamplers.AsSpan();
 
         public void ResetState()
         {
@@ -72,8 +72,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
             ps?.Dispose();
             layout?.Dispose();
             constantBuffer?.Dispose();
-            Array.Clear(boundTextures, 0, boundTextures.Length);
-            Array.Clear(boundSamplers, 0, boundSamplers.Length);
+            ResetState();
         }
     }
 }

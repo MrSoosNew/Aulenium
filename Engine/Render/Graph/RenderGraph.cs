@@ -2,13 +2,13 @@
 using Core.Render.Data.Textures;
 using Core.Render.Frame;
 using Core.Render.Graph;
+using Engine.Events;
 
 namespace Engine.Render.Graph
 {
-    public class RenderGraph : IRenderGraph
+    public class RenderGraph(IRender renderer) : IRenderGraph
     {
-        private readonly IRender renderer;
-        private readonly TexturePool texturePool;
+        private readonly TexturePool texturePool = new(renderer.TextureFactory);
         private readonly List<IGraphPass> passes = [];
 
         private readonly Dictionary<string, TextureHandle> namedResourceHandles = [];
@@ -21,12 +21,6 @@ namespace Engine.Render.Graph
 
         private bool isDirty = true;
         private int nextHandleId = 0;
-
-        public RenderGraph(IRender renderer, ITextureFactory textureFactory)
-        {
-            this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-            this.texturePool = new TexturePool(textureFactory);
-        }
 
         public void AddPass(IGraphPass pass)
         {
@@ -157,6 +151,8 @@ namespace Engine.Render.Graph
 
         private void Compile()
         {
+            SystemEventService.Instance.Message("Компиляция графа рендера", EventCategory.Rendering, "RenderGraph.Compile");
+
             ResetGraphState();
 
             nextHandleId = 0;

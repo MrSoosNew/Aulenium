@@ -5,6 +5,7 @@ using Core.Render.States.RenderStates;
 using Core.Render.States.SamplerStates;
 using Core.Resources.Data.Textures;
 using Engine.Render.Graph;
+using Infrastructure.Render.DirectX11.Data.Textures;
 using Math.Color;
 using Math.Matrix;
 using Math.Vectors;
@@ -33,7 +34,7 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
         private TextureHandle pbrHandle;
         private TextureHandle depthHandle;
 
-        private readonly ITexture[] pendingTargets = new ITexture[3];
+        private readonly D3D11Texture[] pendingTargets = new D3D11Texture[3];
 
         public void Setup(IGraphBuilder builder)
         {
@@ -71,9 +72,9 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            pendingTargets[0] = context.GetTexture(albedoHandle);
-            pendingTargets[1] = context.GetTexture(normalHandle);
-            pendingTargets[2] = context.GetTexture(pbrHandle);
+            pendingTargets[0] = (D3D11Texture)context.GetTexture(albedoHandle);
+            pendingTargets[1] = (D3D11Texture)context.GetTexture(normalHandle);
+            pendingTargets[2] = (D3D11Texture)context.GetTexture(pbrHandle);
             var depthTarget = context.GetTexture(depthHandle);
 
             renderer.SetDepthStencilState(DefaultRenderState.OpaqueDepth);

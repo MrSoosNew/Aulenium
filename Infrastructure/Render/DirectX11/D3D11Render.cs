@@ -8,13 +8,11 @@ using Core.Render.Frame;
 using Core.Render.States.RenderStates;
 using Core.Resources.Data.Geometries;
 using Engine.Events;
-using Infrastructure.Render.DirectX11.Data;
 using Infrastructure.Render.DirectX11.Data.Buffers;
 using Infrastructure.Render.DirectX11.Data.Materials;
 using Infrastructure.Render.DirectX11.Data.Meshes;
 using Infrastructure.Render.DirectX11.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Textures;
-using Infrastructure.Render.DirectX11.Devices;
 using Infrastructure.Render.DirectX11.States.RenderStates;
 using Math.Color;
 
@@ -23,9 +21,9 @@ namespace Infrastructure.Render.DirectX11
     public class D3D11Render : IRender
     {
         private D3D11Device device;
-        private D3D11StateService stateService;
-        private D3D11TextureService textureService;
-        private D3D11DrawBinderService pipelineBinderService;
+        private D3D11RenderStateService stateService;
+        private D3D11TargetService targetService;
+        private D3D11DrawService drawService;
         private FrameContext frameContext;
 
         private D3D11BufferFactory bufferFactory;
@@ -64,9 +62,10 @@ namespace Infrastructure.Render.DirectX11
 
                 frameContext = new FrameContext();
 
-                stateService = new D3D11StateService(device.Context, stateFactory);
-                textureService = new D3D11TextureService(device.Context);
-                pipelineBinderService = new D3D11DrawBinderService(device.Context, device.BufferFactory, device.SamplerFactory);
+                stateService = new D3D11RenderStateService(device.Context, stateFactory);
+                targetService = new D3D11TargetService(device.Context);
+                
+                drawService = new D3D11DrawService(device.Context, device.BufferFactory, device.SamplerFactory);
 
                 UpdateContextTargets();
                 SetViewport(0, 0, width, height);
@@ -96,8 +95,8 @@ namespace Infrastructure.Render.DirectX11
 
         public void SetColorAndDepthTargetSlice(ITexture target, int colorSlice, ITexture depthTarget, int depthSlice)
         {
-            textureService.SetColorAndDepthTargetSlice((D3D11Texture)target, colorSlice, (D3D11Texture)depthTarget, depthSlice);
-            frameContext.MainTarget = textureService.CurrentTarget;
+            targetService.SetColorAndDepthTargetSlice((D3D11Texture)target, colorSlice, (D3D11Texture)depthTarget, depthSlice);
+            frameContext.MainTarget = targetService.CurrentTarget;
             frameContext.DepthTarget = depthTarget;
         }
 
@@ -108,8 +107,8 @@ namespace Infrastructure.Render.DirectX11
 
         public void SetColorTargetSliceOnly(ITexture target, int slice)
         {
-            textureService.SetColorTargetSliceOnly((D3D11Texture)target, slice);
-            frameContext.MainTarget = textureService.CurrentTarget;
+            targetService.SetColorTargetSliceOnly((D3D11Texture)target, slice);
+            frameContext.MainTarget = targetService.CurrentTarget;
         }
 
         public void SetDepthTargetOnly(ITexture depthTarget)
@@ -119,54 +118,46 @@ namespace Infrastructure.Render.DirectX11
 
         public void SetDepthTargetSliceOnly(ITexture depthTarget, int slice)
         {
-            textureService.SetDepthTargetSliceOnly((D3D11Texture)depthTarget, slice);
+            targetService.SetDepthTargetSliceOnly((D3D11Texture)depthTarget, slice);
             frameContext.MainTarget = null;
             frameContext.DepthTarget = depthTarget;
         }
 
         public void SetColorsAndDepthTargets(ITexture[] colorTargets, ITexture depthTarget)
         {
-            var dxColorTargets = new D3D11Texture[colorTargets.Length];
-            for (int i = 0; i < colorTargets.Length; i++)
-                dxColorTargets[i] = (D3D11Texture)colorTargets[i];
-
-            textureService.SetColorsAndDepthTargets(dxColorTargets, (D3D11Texture)depthTarget);
-            frameContext.MainTarget = textureService.CurrentTarget;
+            targetService.SetColorsAndDepthTargets((D3D11Texture[])colorTargets, (D3D11Texture)depthTarget);
+            frameContext.MainTarget = targetService.CurrentTarget;
             frameContext.DepthTarget = depthTarget;
         }
 
         public void ClearColorTarget(ITexture target, ColorHDR color)
         {
-            textureService.ClearRenderTarget((D3D11Texture)target, color);
+            targetService.ClearRenderTarget((D3D11Texture)target, color);
         }
 
         public void ClearColorTargetSlice(ITexture target, int slice, ColorHDR color)
         {
-            textureService.ClearRenderTargetSlice((D3D11Texture)target, slice, color);
+            targetService.ClearRenderTargetSlice((D3D11Texture)target, slice, color);
         }
 
         public void ClearColorTargets(ITexture[] targets, ColorHDR color)
         {
-            var dxTargets = new D3D11Texture[targets.Length];
-            for (int i = 0; i < targets.Length; i++)
-                dxTargets[i] = (D3D11Texture)targets[i];
-
-            textureService.ClearRenderTargets(dxTargets, color);
+            targetService.ClearRenderTargets((D3D11Texture[])targets, color);
         }
 
         public void ClearDepthTarget(ITexture depthTarget, float depth = 1.0f)
         {
-            textureService.ClearDepthBuffer((D3D11Texture)depthTarget, depth);
+            targetService.ClearDepthBuffer((D3D11Texture)depthTarget, depth);
         }
 
         public void ClearDepthTargetSlice(ITexture depthTarget, int slice, float depth = 1.0f)
         {
-            textureService.ClearDepthBufferSlice((D3D11Texture)depthTarget, slice, depth);
+            targetService.ClearDepthBufferSlice((D3D11Texture)depthTarget, slice, depth);
         }
 
         public void SetViewport(int x, int y, int width, int height)
         {
-            textureService.SetViewport(x, y, width, height);
+            targetService.SetViewport(x, y, width, height);
         }
 
         public void SetRasterizerState(RasterizerStateDescription description)
@@ -208,29 +199,29 @@ namespace Infrastructure.Render.DirectX11
 
         public void Draw(IBuffer vertexBuffer, IShaderProgram shader, IMaterial material)
         {
-            if (!pipelineBinderService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader, (D3D11Material)material))
+            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader, (D3D11Material)material))
                 return;
 
-            pipelineBinderService.BindVertexBuffer((D3D11Buffer)vertexBuffer);
+            drawService.BindVertexBuffer((D3D11Buffer)vertexBuffer);
             device.Context.Draw((uint)vertexBuffer.Count, 0);
         }
 
         public void DrawIndexed(IBuffer vertexBuffer, IBuffer indexBuffer, IShaderProgram shader, IMaterial material, RenderPrimitiveTopology topology)
         {
-            if (!pipelineBinderService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader, (D3D11Material)material))
+            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader, (D3D11Material)material))
                 return;
 
-            pipelineBinderService.BindVertexBuffer((D3D11Buffer)vertexBuffer);
-            pipelineBinderService.BindIndexBuffer((D3D11Buffer)indexBuffer);
-            pipelineBinderService.BindTopology(topology);
+            drawService.BindVertexBuffer((D3D11Buffer)vertexBuffer);
+            drawService.BindIndexBuffer((D3D11Buffer)indexBuffer);
+            drawService.BindTopology(topology);
 
             device.Context.DrawIndexed((uint)indexBuffer.Count, 0, 0);
         }
 
         public void Resize(int width, int height)
         {
-            textureService.ResetTracking();
-            pipelineBinderService.ResetTracking();
+            targetService.ResetTracking();
+            drawService.ResetTracking();
 
             device.Resize(width, height);
             UpdateContextTargets();
@@ -241,8 +232,8 @@ namespace Infrastructure.Render.DirectX11
         public void Dispose()
         {
             stateService?.Dispose();
-            textureService?.ResetTracking();
-            pipelineBinderService?.ResetTracking();
+            targetService?.ResetTracking();
+            drawService?.Dispose();
 
             device?.Dispose();
         }

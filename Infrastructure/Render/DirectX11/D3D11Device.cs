@@ -13,7 +13,7 @@ using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Infrastructure.Render.DirectX11.Devices
+namespace Infrastructure.Render.DirectX11
 {
     public class D3D11Device : IDisposable
     {
@@ -101,8 +101,7 @@ namespace Infrastructure.Render.DirectX11.Devices
 
         private void CreateSystemTargets(int width, int height)
         {
-            mainTarget?.Dispose();
-            depthTarget?.Dispose();
+            DisposeSystemTargets();
 
             using var backBuffer = swapChain.GetBuffer<ID3D11Texture2D>(0);
             var rtv = device.CreateRenderTargetView(backBuffer);

@@ -1,31 +1,18 @@
-﻿using Math.Color;
+﻿using Infrastructure.Render.DirectX11.Adapters;
+using Math.Color;
 using Vortice.Direct3D11;
-using Vortice.Mathematics;
 
 namespace Infrastructure.Render.DirectX11.Data.Textures
 {
-    public class D3D11TextureService
+    public class D3D11TargetService(ID3D11DeviceContext context)
     {
         private const int MaxRenderTargets = 8;
-
-        private readonly ID3D11DeviceContext context;
         private readonly ID3D11RenderTargetView[] pendingRTVs = new ID3D11RenderTargetView[MaxRenderTargets];
         private readonly ID3D11RenderTargetView[] activeRTVs = new ID3D11RenderTargetView[MaxRenderTargets];
-
         private int activeRTVCount;
         private ID3D11DepthStencilView? activeDSV;
 
         public D3D11Texture? CurrentTarget { get; private set; }
-
-        public D3D11TextureService(ID3D11DeviceContext context)
-        {
-            this.context = context ?? throw new ArgumentNullException(nameof(context));
-        }
-
-        public void SetColorAndDepthTarget(D3D11Texture colorTarget, D3D11Texture depthTarget)
-        {
-            SetColorAndDepthTargetSlice(colorTarget, 0, depthTarget, 0);
-        }
 
         public void SetColorAndDepthTargetSlice(D3D11Texture colorTarget, int colorSlice, D3D11Texture depthTarget, int depthSlice)
         {
@@ -48,11 +35,6 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             context.OMSetRenderTargets(1, activeRTVs, activeDSV);
         }
 
-        public void SetColorTargetOnly(D3D11Texture target)
-        {
-            SetColorTargetSliceOnly(target, 0);
-        }
-
         public void SetColorTargetSliceOnly(D3D11Texture colorTarget, int slice)
         {
             var rtv = GetRequiredRTV(colorTarget, slice, nameof(colorTarget));
@@ -71,11 +53,6 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             CurrentTarget = colorTarget;
 
             context.OMSetRenderTargets(1, activeRTVs, null);
-        }
-
-        public void SetDepthTargetOnly(D3D11Texture depthTarget)
-        {
-            SetDepthTargetSliceOnly(depthTarget, 0);
         }
 
         public void SetDepthTargetSliceOnly(D3D11Texture depthTarget, int slice)
@@ -127,7 +104,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             if (target.RenderTargetViews == null)
                 return;
 
-            var color4 = FromColorHDR(color);
+            var color4 = D3D11Color4Adapter.FromColorHDR(color);
             foreach (var rtv in target.RenderTargetViews)
             {
                 if (rtv != null)
@@ -139,7 +116,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
         {
             var rtv = GetRequiredRTV(target, slice, nameof(target));
 
-            context.ClearRenderTargetView(rtv, FromColorHDR(color));
+            context.ClearRenderTargetView(rtv, D3D11Color4Adapter.FromColorHDR(color));
         }
 
         public void ClearRenderTargets(D3D11Texture[] targets, ColorHDR color)
@@ -263,11 +240,6 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
         private void ClearRenderTargetCache(int count)
         {
             Array.Clear(pendingRTVs, 0, count);
-        }
-
-        private static Color4 FromColorHDR(ColorHDR color)
-        {
-            return new Color4(color.R, color.G, color.B, color.A);
         }
     }
 }

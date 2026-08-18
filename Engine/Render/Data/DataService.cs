@@ -1,4 +1,5 @@
-﻿using Core.Render.Data;
+﻿using Core.Render;
+using Core.Render.Data;
 using Core.Render.Data.Buffers;
 using Core.Render.Data.Materials;
 using Core.Render.Data.Meshes;
@@ -15,11 +16,7 @@ namespace Engine.Render.Data
 {
     public class DataService(
         IResourceService resourceService,
-        IBufferFactory bufferFactory,
-        ITextureFactory textureFactory,
-        IMaterialFactory materialFactory,
-        IShaderProgramFactory shaderFactory,
-        IMeshFactory meshFactory,
+        IRender renderer,
         string cacheDirectory = "Resources/Data/Shaders/Cache") : IDataService
     {
         private IBuffer fullscreenTriangleBuffer;
@@ -37,9 +34,9 @@ namespace Engine.Render.Data
             {
                 var mesh = resourceService.GetResource<Mesh>(meshKey);
 
-                var vb = bufferFactory.CreateVertexBuffer(mesh.Data.Vertices);
-                var ib = bufferFactory.CreateIndexBuffer(mesh.Data.Indices);
-                renderMesh = meshFactory.CreateRenderMesh(vb, ib, mesh.MetaData.Topology);
+                var vb = renderer.BufferFactory.CreateVertexBuffer(mesh.Data.Vertices);
+                var ib = renderer.BufferFactory.CreateIndexBuffer(mesh.Data.Indices);
+                renderMesh = renderer.MeshFactory.CreateRenderMesh(vb, ib, mesh.MetaData.Topology);
 
                 meshes[meshKey] = renderMesh;
             }
@@ -53,7 +50,7 @@ namespace Engine.Render.Data
             {
                 var programResource = resourceService.GetResource<ShaderProgram>(shaderProgramKey);
 
-                program = shaderFactory.CreateShaderProgram(programResource, cacheDirectory);
+                program = renderer.ShaderFactory.CreateShaderProgram(programResource, cacheDirectory);
                 shaderPrograms[shaderProgramKey] = program;
             }
 
@@ -77,7 +74,7 @@ namespace Engine.Render.Data
 
                 var shaderProgram = GetShaderProgram(data.ShaderProgramKey);
 
-                material = materialFactory.CreateRenderMaterial(data, shaderProgram, albedo, normal);
+                material = renderer.MaterialFactory.CreateRenderMaterial(data, shaderProgram, albedo, normal);
                 materials[materialKey] = material;
             }
 
@@ -100,7 +97,7 @@ namespace Engine.Render.Data
                     TextureBindFlags.ShaderResource | TextureBindFlags.RenderTarget,
                     resource.MetaData.MipLevels);
 
-                texture = textureFactory.CreateTexture(desc, resource.Data.Pixels);
+                texture = renderer.TextureFactory.CreateTexture(desc, resource.Data.Pixels);
                 textures[textureKey] = texture;
             }
 
@@ -109,7 +106,7 @@ namespace Engine.Render.Data
 
         public IBuffer GetFullscreenTriangleBuffer()
         {
-            fullscreenTriangleBuffer ??= bufferFactory.CreateFullscreenTriangleBuffer();
+            fullscreenTriangleBuffer ??= renderer.BufferFactory.CreateFullscreenTriangleBuffer();
 
             return fullscreenTriangleBuffer;
         }
@@ -134,12 +131,12 @@ namespace Engine.Render.Data
 
         private ITexture GetDefaultWhiteTexture()
         {
-            return defaultAlbedoTexture ??= textureFactory.CreateSolidColorTexture(Color32.White);
+            return defaultAlbedoTexture ??= renderer.TextureFactory.CreateSolidColorTexture(Color32.White);
         }
 
         private ITexture GetDefaultNormalTexture()
         {
-            return defaultNormalTexture ??= textureFactory.CreateSolidColorTexture(new Color32(128, 128, 255, 255));
+            return defaultNormalTexture ??= renderer.TextureFactory.CreateSolidColorTexture(new Color32(128, 128, 255, 255));
         }
     }
 }

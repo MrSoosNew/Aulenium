@@ -24,7 +24,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             ID3D11RenderTargetView[] rtvs = null,
             ID3D11DepthStencilView[] dsvs = null)
         {
-            this.resource = resource ?? throw new ArgumentNullException(nameof(resource));
+            this.resource = resource;
             this.description = description;
             this.srv = srv;
             this.rtvs = rtvs ?? [];
