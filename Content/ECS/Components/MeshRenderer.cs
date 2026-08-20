@@ -13,6 +13,11 @@ namespace Content.ECS.Components
         public string MaterialKey = materialKey;
     }
 
+    public struct ShaderRenderer(string shaderKey) : IComponent
+    {
+        public string ShaderKey = shaderKey;
+    }
+
     public struct BackgroundGradientRenderer(ColorHDR topColor, ColorHDR bottomColor, float smoothness, float offset, float range) : IComponent
     {
         public ColorHDR TopColor = topColor;
