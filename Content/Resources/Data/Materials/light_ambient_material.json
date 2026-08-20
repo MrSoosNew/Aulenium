@@ -1,5 +1,4 @@
 ﻿{
-    "ShaderProgramKey": "light_ambient.json",
     "AlbedoTextureKey": "default.json",
     "NormalMapKey": null,
     "AlbedoColor": {
