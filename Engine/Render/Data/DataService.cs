@@ -72,9 +72,7 @@ namespace Engine.Render.Data
                     ? GetTexture(data.NormalMapKey)
                     : GetDefaultNormalTexture();
 
-                var shaderProgram = GetShaderProgram(data.ShaderProgramKey);
-
-                material = factoryContext.Materials.CreateRenderMaterial(data, shaderProgram, albedo, normal);
+                material = factoryContext.Materials.CreateRenderMaterial(data, albedo, normal);
                 materials[materialKey] = material;
             }
 
