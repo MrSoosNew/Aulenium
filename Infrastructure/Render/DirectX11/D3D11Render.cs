@@ -1,16 +1,16 @@
 ﻿using Core.Render;
+using Core.Render.Data;
 using Core.Render.Data.Buffers;
 using Core.Render.Data.Materials;
-using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
 using Core.Render.Frame;
 using Core.Render.States.RenderStates;
 using Core.Resources.Data.Geometries;
 using Engine.Events;
+using Infrastructure.Render.DirectX11.Data;
 using Infrastructure.Render.DirectX11.Data.Buffers;
 using Infrastructure.Render.DirectX11.Data.Materials;
-using Infrastructure.Render.DirectX11.Data.Meshes;
 using Infrastructure.Render.DirectX11.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Textures;
 using Infrastructure.Render.DirectX11.States.RenderStates;
@@ -25,19 +25,9 @@ namespace Infrastructure.Render.DirectX11
         private D3D11TargetService targetService;
         private D3D11DrawService drawService;
         private FrameContext frameContext;
+        private D3D11FactoryContext factoryContext;
 
-        private D3D11BufferFactory bufferFactory;
-        private D3D11TextureFactory textureFactory;
-        private D3D11MaterialFactory materialFactory;
-        private D3D11ShaderProgramFactory shaderFactory;
-        private D3D11RenderStateFactory stateFactory;
-        private D3D11MeshFactory meshFactory;
-
-        public IBufferFactory BufferFactory => bufferFactory;
-        public ITextureFactory TextureFactory => textureFactory;
-        public IMaterialFactory MaterialFactory => materialFactory;
-        public IShaderProgramFactory ShaderFactory => shaderFactory;
-        public IMeshFactory MeshFactory => meshFactory;
+        public IFactoryContext FactoryContext => factoryContext;
         public FrameContext FrameContext => frameContext;
 
         public void Initialize(IntPtr windowHandle, int width, int height)
@@ -53,23 +43,16 @@ namespace Infrastructure.Render.DirectX11
 
                 device = new D3D11Device(windowHandle, width, height);
 
-                bufferFactory = device.BufferFactory;
-                textureFactory = device.TextureFactory;
-                shaderFactory = device.ShaderFactory;
-                materialFactory = device.MaterialFactory;
-                meshFactory = device.MeshFactory;
-                stateFactory = device.StateFactory;
-
+                factoryContext = new D3D11FactoryContext(device);
                 frameContext = new FrameContext();
 
-                stateService = new D3D11RenderStateService(device.Context, stateFactory);
+                stateService = new D3D11RenderStateService(device.Context, factoryContext);
                 targetService = new D3D11TargetService(device.Context);
-                
                 drawService = new D3D11DrawService(device.Context, device.BufferFactory, device.SamplerFactory);
 
-                UpdateContextTargets();
                 SetViewport(0, 0, width, height);
                 SetColorAndDepthTargetSlice(device.MainTarget, 0, device.DepthTarget, 0);
+
                 ClearColorTargetSlice(device.MainTarget, 0, ColorHDR.Black);
                 ClearDepthTargetSlice(device.DepthTarget, 0, 1);
             }
@@ -222,9 +205,8 @@ namespace Infrastructure.Render.DirectX11
         {
             targetService.ResetTracking();
             drawService.ResetTracking();
-
             device.Resize(width, height);
-            UpdateContextTargets();
+
             SetViewport(0, 0, width, height);
             SetColorAndDepthTargetSlice(device.MainTarget, 0, device.DepthTarget, 0);
         }
@@ -236,12 +218,6 @@ namespace Infrastructure.Render.DirectX11
             drawService?.Dispose();
 
             device?.Dispose();
-        }
-
-        private void UpdateContextTargets()
-        {
-            frameContext.MainTarget = device.MainTarget;
-            frameContext.DepthTarget = device.DepthTarget;
         }
     }
 }

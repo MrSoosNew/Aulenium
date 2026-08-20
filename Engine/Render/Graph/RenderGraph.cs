@@ -8,7 +8,7 @@ namespace Engine.Render.Graph
 {
     public class RenderGraph(IRender renderer) : IRenderGraph
     {
-        private readonly TexturePool texturePool = new(renderer.TextureFactory);
+        private readonly TexturePool texturePool = new(renderer.FactoryContext.Textures);
         private readonly List<IGraphPass> passes = [];
 
         private readonly Dictionary<string, TextureHandle> namedResourceHandles = [];
@@ -288,7 +288,7 @@ namespace Engine.Render.Graph
                     continue;
 
                 var description = GetResourceDescription(handle);
-                var concreteDescription = description.Resolve(frameContext.RenderWidth, frameContext.RenderHeight);
+                var concreteDescription = description.Resolve(frameContext.Width, frameContext.Height);
 
                 physicalResources[handle] = texturePool.Get(concreteDescription);
             }

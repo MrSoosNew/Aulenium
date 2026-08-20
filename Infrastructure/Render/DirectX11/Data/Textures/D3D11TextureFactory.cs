@@ -6,15 +6,8 @@ using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.Data.Textures
 {
-    public class D3D11TextureFactory : ITextureFactory
+    public class D3D11TextureFactory(ID3D11Device device) : ITextureFactory
     {
-        private readonly ID3D11Device device;
-
-        public D3D11TextureFactory(ID3D11Device device)
-        {
-            this.device = device ?? throw new ArgumentNullException(nameof(device));
-        }
-
         public ITexture CreateTexture(in TextureDescription desc, byte[] initialPixels = null)
         {
             if (desc.Width <= 0 || desc.Height <= 0)

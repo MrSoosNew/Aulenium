@@ -1,9 +1,10 @@
 ﻿using Core.Render.States.RenderStates;
+using Infrastructure.Render.DirectX11.Data;
 using Vortice.Direct3D11;
 
 namespace Infrastructure.Render.DirectX11.States.RenderStates
 {
-    public class D3D11RenderStateService(ID3D11DeviceContext context, D3D11RenderStateFactory stateFactory) : IDisposable
+    public class D3D11RenderStateService(ID3D11DeviceContext deviceContext, D3D11FactoryContext factoryContext) : IDisposable
     {
         private readonly Dictionary<RasterizerStateDescription, D3D11RasterizerState> rasterizerCache = [];
         private readonly Dictionary<DepthStencilStateDescription, D3D11DepthStencilState> depthStencilCache = [];
@@ -17,7 +18,7 @@ namespace Infrastructure.Render.DirectX11.States.RenderStates
         {
             if (!rasterizerCache.TryGetValue(description, out var state))
             {
-                state = (D3D11RasterizerState)stateFactory.CreateRasterizerState(description);
+                state = (D3D11RasterizerState)factoryContext.RenderStates.CreateRasterizerState(description);
                 rasterizerCache[description] = state;
             }
 
@@ -27,14 +28,14 @@ namespace Infrastructure.Render.DirectX11.States.RenderStates
                 return;
 
             activeRasterizer = nativeState;
-            context.RSSetState(nativeState);
+            deviceContext.RSSetState(nativeState);
         }
 
         public void SetDepthStencilState(DepthStencilStateDescription description)
         {
             if (!depthStencilCache.TryGetValue(description, out var state))
             {
-                state = (D3D11DepthStencilState)stateFactory.CreateDepthStencilState(description);
+                state = (D3D11DepthStencilState)factoryContext.RenderStates.CreateDepthStencilState(description);
                 depthStencilCache[description] = state;
             }
 
@@ -44,14 +45,14 @@ namespace Infrastructure.Render.DirectX11.States.RenderStates
                 return;
 
             activeDepthStencil = nativeState;
-            context.OMSetDepthStencilState(nativeState);
+            deviceContext.OMSetDepthStencilState(nativeState);
         }
 
         public void SetBlendState(BlendStateDescription description)
         {
             if (!blendCache.TryGetValue(description, out var state))
             {
-                state = (D3D11BlendState)stateFactory.CreateBlendState(description);
+                state = (D3D11BlendState)factoryContext.RenderStates.CreateBlendState(description);
                 blendCache[description] = state;
             }
 
@@ -60,7 +61,7 @@ namespace Infrastructure.Render.DirectX11.States.RenderStates
                 return;
 
             activeBlend = nativeState;
-            context.OMSetBlendState(nativeState);
+            deviceContext.OMSetBlendState(nativeState);
         }
 
         public void ResetRasterizerState()
@@ -69,7 +70,7 @@ namespace Infrastructure.Render.DirectX11.States.RenderStates
                 return;
 
             activeRasterizer = null;
-            context.RSSetState(null);
+            deviceContext.RSSetState(null);
         }
 
         public void ResetDepthStencilState()
@@ -78,7 +79,7 @@ namespace Infrastructure.Render.DirectX11.States.RenderStates
                 return;
 
             activeDepthStencil = null;
-            context.OMSetDepthStencilState(null);
+            deviceContext.OMSetDepthStencilState(null);
         }
 
         public void ResetBlendState()
@@ -87,7 +88,7 @@ namespace Infrastructure.Render.DirectX11.States.RenderStates
                 return;
 
             activeBlend = null;
-            context.OMSetBlendState(null);
+            deviceContext.OMSetBlendState(null);
         }
 
         public void Dispose()

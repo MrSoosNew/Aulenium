@@ -2,6 +2,7 @@
 using Core.Render.Data.Materials;
 using Core.Render.Data.Meshes;
 using Core.Resources.Data.Environments;
+using Core.Resources.Data.Geometries;
 using Core.Resources.Data.Lights;
 using Math.Matrix;
 
@@ -30,17 +31,35 @@ namespace Core.Render.Frame
         }
     }
 
+    public readonly record struct ShadowCasterCommand : IFrameCommand
+    {
+        public readonly IMesh Mesh;
+        public readonly Matrix4x4 WorldMatrix;
+
+        public ShadowCasterCommand(IMesh mesh, Matrix4x4 world) 
+        { 
+            Mesh = mesh; 
+            WorldMatrix = world; 
+        }
+    }
+
     public readonly record struct SpotLightCommand : IFrameCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IMaterial Material;
         public readonly SpotLightData Light;
 
+        public readonly int ShadowAtlasIndex;
+        public readonly Matrix4x4 WorldToLightClip;
+
         public SpotLightCommand(IBuffer vertexBuffer, IMaterial material, SpotLightData light)
         {
             VertexBuffer = vertexBuffer;
             Material = material;
             Light = light;
+
+            ShadowAtlasIndex = -1;
+            WorldToLightClip = Matrix4x4.Identity;
         }
     }
 

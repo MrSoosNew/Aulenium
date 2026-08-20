@@ -1,6 +1,6 @@
-﻿using Core.Render.Data.Buffers;
+﻿using Core.Render.Data;
+using Core.Render.Data.Buffers;
 using Core.Render.Data.Materials;
-using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
 using Core.Render.Frame;
@@ -12,18 +12,16 @@ namespace Core.Render
 {
     public interface IRender : IDisposable
     {
-        public IBufferFactory BufferFactory { get; }
-        public ITextureFactory TextureFactory { get; }
-        public IMaterialFactory MaterialFactory { get; }
-        public IShaderProgramFactory ShaderFactory { get; }
-        public IMeshFactory MeshFactory { get; }
+        public IFactoryContext FactoryContext { get; }
         public FrameContext FrameContext { get; }
 
         public void Initialize(IntPtr windowHandle, int width, int height);
         public void Resize(int width, int height);
+
         public void BeginFrame();
         public void EndFrame();
         public void Present(uint VSync);
+
         public void DrawIndexed(
             IBuffer vertexBuffer,
             IBuffer indexBuffer,

@@ -45,7 +45,7 @@ namespace Framework.Render
             {
                 renderer.Initialize(options.WindowHandle, options.Width, options.Height);
 
-                renderDataService = new DataService(resourceService, renderer);
+                renderDataService = new DataService(resourceService, renderer.FactoryContext);
                 renderGraph = new RenderGraph(renderer);
 
                 foreach (var pass in passes)

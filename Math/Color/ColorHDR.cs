@@ -12,10 +12,7 @@ namespace Math.Color
 
         public ColorHDR(float r, float g, float b, float a)
         {
-            R = r; 
-            G = g; 
-            B = b; 
-            A = a;
+            R = r; G = g; B = b; A = a;
         }
 
         public Color32 ToColor32()

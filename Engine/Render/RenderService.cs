@@ -69,18 +69,18 @@ namespace Engine.Render
             if (context.MainTarget == null)
                 return;
 
-            context.RenderWidth = context.MainTarget.Width;
-            context.RenderHeight = context.MainTarget.Height;
+            context.Width = context.MainTarget.Width;
+            context.Height = context.MainTarget.Height;
         }
 
         private void UpdateCamera(IEntityDatabase database)
         {
             var context = renderer.FrameContext;
 
-            if (context.RenderWidth == 0 || context.RenderHeight == 0)
+            if (context.Width == 0 || context.Height == 0)
                 return;
 
-            float aspect = (float)context.RenderWidth / context.RenderHeight;
+            float aspect = (float)context.Width / context.Height;
 
             foreach (var id in database.Query<ActiveCamera, Camera, CameraState>())
             {

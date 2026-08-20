@@ -27,6 +27,8 @@ namespace Engine.Render.Frame.CommandCollectors
             IResourceService resourceService,
             FrameStorage frameStorage)
         {
+            var queue = frameStorage.GetQueue<GeometryCommand>();
+
             foreach (var id in database.Query<MeshRenderer, MaterialRenderer, WorldTransform>())
             {
                 var trans = database.GetComponent<WorldTransform>(id);
@@ -55,9 +57,7 @@ namespace Engine.Render.Frame.CommandCollectors
                 if (material == null || material?.ShaderProgram == null)
                     continue;
 
-                var command = new GeometryCommand(mesh, material, trans.Matrix);
-
-                frameStorage.GetQueue<GeometryCommand>().Add(command);
+                queue.Add(new GeometryCommand(mesh, material, trans.Matrix));
             }
         }
     }
