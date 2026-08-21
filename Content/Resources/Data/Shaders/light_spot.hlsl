@@ -2,7 +2,9 @@
 Texture2D GBufferNormal : register(t1);
 Texture2D GBufferPBR : register(t2);
 Texture2D DepthBuffer : register(t3);
+Texture2DArray ShadowMapArray : register(t4);
 SamplerState samplerState : register(s0);
+SamplerComparisonState ShadowSampler : register(s1);
 
 cbuffer LightConstants : register(b0)
 {
@@ -19,6 +21,11 @@ cbuffer LightConstants : register(b0)
     
     float3 LightDirection;
     float InnerAngleCos;
+    
+    matrix WorldToLightClip;
+    
+    float ShadowAtlasIndex;
+    float3 Padding;
 };
 
 struct PS_INPUT
@@ -36,6 +43,20 @@ struct VS_OUTPUT
 static const float PI = 3.14159265f;
 static const float INV_PI = 0.318309886f;
 static const float EPS = 1e-5;
+
+float GetShadowFactor(float3 worldPos)
+{
+    if (ShadowAtlasIndex < 0)
+        return float4(1, 0, 0, 1); // Красный = нет слота
+
+    float4 lightClipPos = mul(WorldToLightClip, float4(worldPos, 1.0));
+    float3 projCoords = lightClipPos.xyz / lightClipPos.w;
+    
+    projCoords.xy = projCoords.xy * 0.5 + 0.5;
+    projCoords.y = 1.0 - projCoords.y;
+
+    return float4(saturate(projCoords.x), saturate(projCoords.y), saturate(projCoords.z), 1.0);
+}
 
 float3 ReconstructWorldPosition(float2 uv, float depth)
 {
@@ -148,15 +169,27 @@ float4 PS_Main(PS_INPUT input) : SV_TARGET
     
     float totalAttenuation = distAttenuation * spotFactor;
 
+    float shadowFactor = GetShadowFactor(worldPos);
+    
     float3 lightContribution = CalculateDirectLighting(
         albedo, normal, roughness, metallic,
         viewDir, NdotV, lightDir, totalAttenuation,
         LightColor, LightIntensity
     );
 
+    lightContribution *= shadowFactor;
     lightContribution += albedo * emissionStrength;
+    
+    lightContribution = float3(shadowFactor, shadowFactor, shadowFactor);
 
     return float4(lightContribution, 1.0);
+    
+    //depth = ShadowMapArray.SampleLevel(samplerState, float3(input.UV, 0), 0).r;
+    
+    //float linearDepth = (0.1 * 100) / (100 - depth * (100 - 0.1));
+    //float visualDepth = saturate(linearDepth / 100);
+        
+    //return float4(visualDepth, visualDepth, visualDepth, 1.0);
 }
 
 VS_OUTPUT VS_Main(uint id : SV_VertexID)

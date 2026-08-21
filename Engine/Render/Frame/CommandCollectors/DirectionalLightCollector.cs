@@ -4,56 +4,39 @@ using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Resources;
 using Core.Resources.Data.Lights;
-using Core.Resources.Data.Materials;
+using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class DirectionalLightCollector : IFrameCommandCollector
+    public class DirectionalLightCollector(string defaultShaderKey = "light_directional.json") : IFrameCommandCollector
     {
-        private readonly string defaultMaterialKey;
-
-        public DirectionalLightCollector(string defaultMaterialKey = "light_directional.json")
-        {
-            this.defaultMaterialKey = defaultMaterialKey;
-        }
-
-        public void Collect(
-            IEntityDatabase database,
-            IDataService renderDataService,
-            IResourceService resourceService,
-            FrameStorage frameStorage)
+        public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
+            var queue = frameStorage.GetQueue<DirectionalLightCommand>();
 
-            foreach (var id in database.Query<Transform, DirectionalLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, DirectionalLight, ShaderRenderer>())
             {
                 var trans = database.GetComponent<Transform>(id);
                 var light = database.GetComponent<DirectionalLight>(id);
-                var renderMat = database.GetComponent<MaterialRenderer>(id);
+                var renderShader = database.GetComponent<ShaderRenderer>(id);
 
-                string materialKey = renderMat.MaterialKey;
+                string shaderKey = renderShader.ShaderKey;
 
-                if (!resourceService.TryGetResource<Material>(materialKey, out _))
+                if (!resourceService.TryGetResource<ShaderProgram>(shaderKey, out _))
                 {
-                    materialKey = defaultMaterialKey;
-                    ref var newMaterial = ref database.GetComponent<MaterialRenderer>(id);
-                    newMaterial.MaterialKey = materialKey;
+                    shaderKey = defaultShaderKey;
+                    ref var newShader = ref database.GetComponent<ShaderRenderer>(id);
+                    newShader.ShaderKey = shaderKey;
                 }
 
-                var material = renderDataService.GetMaterial(materialKey);
-                if (material == null || material?.ShaderProgram == null)
-                    continue;
+                var shader = renderDataService.GetShaderProgram(shaderKey);
 
                 var lightData = new DirectionalLightData(
-                    trans.Position, 
-                    trans.Rotation.Forward.Normalized(), 
-                    light.Color, 
-                    light.Intensity, 
-                    light.Range);
+                    trans.Position, trans.Rotation.Forward.Normalized(), 
+                    light.Color, light.Intensity, light.Range);
 
-                var command = new DirectionalLightCommand(fullscreenBuffer, material, lightData);
-
-                frameStorage.GetQueue<DirectionalLightCommand>().Add(command);
+                queue.Add(new DirectionalLightCommand(fullscreenBuffer, shader, lightData));
             }
         }
     }

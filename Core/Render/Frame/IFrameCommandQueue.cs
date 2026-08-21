@@ -10,5 +10,6 @@
     {
         public ReadOnlySpan<T> GetCommands();
         public void Add(in T command);
+        public ref T this[int index] { get; }
     }
 }

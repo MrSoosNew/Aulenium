@@ -1,0 +1,12 @@
+E:\Backrooms\Aulenium\Engine\Math\bin\Debug\net10.0\Math.deps.json
+E:\Backrooms\Aulenium\Engine\Math\bin\Debug\net10.0\Math.dll
+E:\Backrooms\Aulenium\Engine\Math\bin\Debug\net10.0\Math.pdb
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\Math.GeneratedMSBuildEditorConfig.editorconfig
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\Math.AssemblyInfoInputs.cache
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\Math.AssemblyInfo.cs
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\Math.csproj.CoreCompileInputs.cache
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\Math.dll
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\refint\Math.dll
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\Math.pdb
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\ref\Math.dll
+E:\Backrooms\Aulenium\Engine\Math\obj\Debug\net10.0\Math.sourcelink.json

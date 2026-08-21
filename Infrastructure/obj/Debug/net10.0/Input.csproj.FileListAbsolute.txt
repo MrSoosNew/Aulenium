@@ -1,0 +1,5 @@
+E:\Backrooms\Aulenium\Engine\Inpute\obj\Debug\net10.0\Input.csproj.AssemblyReference.cache
+E:\Backrooms\Aulenium\Engine\Inpute\obj\Debug\net10.0\Input.GeneratedMSBuildEditorConfig.editorconfig
+E:\Backrooms\Aulenium\Engine\Inpute\obj\Debug\net10.0\Input.AssemblyInfoInputs.cache
+E:\Backrooms\Aulenium\Engine\Inpute\obj\Debug\net10.0\Input.AssemblyInfo.cs
+E:\Backrooms\Aulenium\Engine\Inpute\obj\Debug\net10.0\Input.csproj.CoreCompileInputs.cache

@@ -5,22 +5,12 @@ using Core.Render.Frame;
 using Core.Resources;
 using Core.Resources.Data.Geometries;
 using Core.Resources.Data.Materials;
+using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class GeometryCollector : IFrameCommandCollector
+    public class GeometryCollector(string defaultMaterialKey = "mesh_medium_material.json", string defaultShaderKey = "basic.json", string defaultMeshKey = "cube.json") : IFrameCommandCollector
     {
-        private readonly string defaultMaterialKey;
-        private readonly string defaultMeshKey;
-
-        public GeometryCollector(
-            string defaultMaterialKey = "mesh_medium_material.json",
-            string defaultMeshKey = "cube.json")
-        {
-            this.defaultMaterialKey = defaultMaterialKey;
-            this.defaultMeshKey = defaultMeshKey;
-        }
-
         public void Collect(
             IEntityDatabase database,
             IDataService renderDataService,
@@ -29,14 +19,16 @@ namespace Engine.Render.Frame.CommandCollectors
         {
             var queue = frameStorage.GetQueue<GeometryCommand>();
 
-            foreach (var id in database.Query<MeshRenderer, MaterialRenderer, WorldTransform>())
+            foreach (var id in database.Query<MeshRenderer, MaterialRenderer, ShaderRenderer, WorldTransform>())
             {
                 var trans = database.GetComponent<WorldTransform>(id);
                 var renderMesh = database.GetComponent<MeshRenderer>(id);
-                var renderMat = database.GetComponent<MaterialRenderer>(id);
+                var renderMaterial = database.GetComponent<MaterialRenderer>(id);
+                var renderShader = database.GetComponent<ShaderRenderer>(id);
 
                 string meshKey = renderMesh.MeshKey;
-                string materialKey = renderMat.MaterialKey;
+                string materialKey = renderMaterial.MaterialKey;
+                string shaderKey = renderShader.ShaderKey;
 
                 if (!resourceService.TryGetResource<Mesh>(meshKey, out _))
                 {
@@ -52,12 +44,18 @@ namespace Engine.Render.Frame.CommandCollectors
                     newMaterial.MaterialKey = materialKey;
                 }
 
+                if (!resourceService.TryGetResource<ShaderProgram>(shaderKey, out _))
+                {
+                    shaderKey = defaultShaderKey;
+                    ref var newShader = ref database.GetComponent<ShaderRenderer>(id);
+                    newShader.ShaderKey = shaderKey;
+                }
+
                 var mesh = renderDataService.GetMesh(meshKey);
                 var material = renderDataService.GetMaterial(materialKey);
-                if (material == null || material?.ShaderProgram == null)
-                    continue;
+                var shader = renderDataService.GetShaderProgram(shaderKey);
 
-                queue.Add(new GeometryCommand(mesh, material, trans.Matrix));
+                queue.Add(new GeometryCommand(mesh, material, shader, trans.Matrix));
             }
         }
     }

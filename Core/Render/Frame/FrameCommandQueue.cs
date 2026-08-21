@@ -9,6 +9,12 @@ namespace Core.Render.Frame
 
         public int Count => count;
 
+        public ref T this[int index]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => ref buffer[index];
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Add(in T command)
         {

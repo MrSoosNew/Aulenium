@@ -3,8 +3,10 @@ using Core.Render.Frame;
 using Core.Render.Graph;
 using Core.Render.States.RenderStates;
 using Core.Render.States.SamplerStates;
+using Core.Resources.Data.Lights;
 using Engine.Render.Graph;
 using System.Runtime.InteropServices;
+using static Infrastructure.Render.DirectX11.Graph.Passes.DirectionalLightGraphPass;
 
 namespace Infrastructure.Render.DirectX11.Graph.Passes
 {
@@ -59,27 +61,30 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             foreach (var command in commands)
             {
-                var shader = command.Material.ShaderProgram;
+                var shader = command.Shader;
 
-                var constants = new DebugConstants
-                {
-                    DebugMode = MapDebugMode(command.Mode),
-                    NearPlane = command.NearPlane,
-                    FarPlane = command.FarPlane,
-                    Padding = 0
-                };
+                var constants = GetDebugConstants(command);
 
                 shader.SetConstants(constants);
-
                 shader.SetTexture(0, albedoTex);
                 shader.SetTexture(1, normalTex);
                 shader.SetTexture(2, pbrTex);
                 shader.SetTexture(3, depthTex);
-
                 shader.SetSampler(0, DefaultSamplerStates.AnisotropicWrap);
 
-                renderer.Draw(command.VertexBuffer, shader, command.Material);
+                renderer.Draw(command.VertexBuffer, shader);
             }
+        }
+
+        private static DebugConstants GetDebugConstants(DebugCommand command)
+        {
+            return new DebugConstants
+            {
+                DebugMode = MapDebugMode(command.Mode),
+                NearPlane = command.NearPlane,
+                FarPlane = command.FarPlane,
+                Padding = 0
+            };
         }
 
         private static int MapDebugMode(DebugMode mode)

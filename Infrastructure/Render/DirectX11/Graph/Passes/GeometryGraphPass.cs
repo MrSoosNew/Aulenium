@@ -84,14 +84,16 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             foreach (var command in commands)
             {
-                var shader = command.Material.ShaderProgram;
+                var shader = command.Shader;
+
                 var constants = GetGeometryConstants(command, camera);
 
                 shader.SetConstants(constants);
-
+                shader.SetTexture(0, command.Material.AlbedoTexture);
+                shader.SetTexture(1, command.Material.NormalTexture);
                 shader.SetSampler(0, DefaultSamplerStates.AnisotropicWrap);
 
-                renderer.DrawIndexed(command.Mesh.VertexBuffer, command.Mesh.IndexBuffer, shader, command.Material, command.Mesh.PrimitiveTopology);
+                renderer.DrawIndexed(command.Mesh.VertexBuffer, command.Mesh.IndexBuffer, shader, command.Mesh.PrimitiveTopology);
             }
         }
 

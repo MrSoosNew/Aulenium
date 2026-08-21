@@ -9,25 +9,14 @@ using Core.Render.States.SamplerStates;
 
 namespace Infrastructure.Render.DirectX11.Data
 {
-    public class D3D11FactoryContext : IFactoryContext
+    public class D3D11FactoryContext(D3D11Device device) : IFactoryContext
     {
-        public IBufferFactory Buffers { get; }
-        public ITextureFactory Textures { get; }
-        public IMaterialFactory Materials { get; }
-        public IShaderProgramFactory Shaders { get; }
-        public IMeshFactory Meshes { get; }
-        public IRenderStateFactory RenderStates { get; }
-        public ISamplerStateFactory SamplerStates { get; }
-
-        public D3D11FactoryContext(D3D11Device device)
-        {
-            Buffers = device.BufferFactory;
-            Textures = device.TextureFactory;
-            Materials = device.MaterialFactory;
-            Shaders = device.ShaderFactory;
-            Meshes = device.MeshFactory;
-            RenderStates = device.StateFactory;
-            SamplerStates = device.SamplerFactory;
-        }
+        public IBufferFactory Buffers { get; } = device.BufferFactory;
+        public ITextureFactory Textures { get; } = device.TextureFactory;
+        public IMaterialFactory Materials { get; } = device.MaterialFactory;
+        public IShaderProgramFactory Shaders { get; } = device.ShaderFactory;
+        public IMeshFactory Meshes { get; } = device.MeshFactory;
+        public IRenderStateFactory RenderStates { get; } = device.StateFactory;
+        public ISamplerStateFactory SamplerStates { get; } = device.SamplerFactory;
     }
 }

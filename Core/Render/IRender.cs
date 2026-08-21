@@ -26,12 +26,8 @@ namespace Core.Render
             IBuffer vertexBuffer,
             IBuffer indexBuffer,
             IShaderProgram shader,
-            IMaterial material,
             RenderPrimitiveTopology topology);
-        public void Draw(
-            IBuffer vertexBuffer,
-            IShaderProgram shader,
-            IMaterial material);
+        public void Draw(IBuffer vertexBuffer, IShaderProgram shader);
 
         public void SetColorAndDepthTarget(ITexture target, ITexture depthTarget);
         public void SetColorsAndDepthTargets(ITexture[] colorTargets, ITexture depthTarget);

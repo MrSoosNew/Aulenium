@@ -1,7 +1,6 @@
 ﻿using Core.Render;
 using Core.Render.Data;
 using Core.Render.Data.Buffers;
-using Core.Render.Data.Materials;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
 using Core.Render.Frame;
@@ -10,7 +9,6 @@ using Core.Resources.Data.Geometries;
 using Engine.Events;
 using Infrastructure.Render.DirectX11.Data;
 using Infrastructure.Render.DirectX11.Data.Buffers;
-using Infrastructure.Render.DirectX11.Data.Materials;
 using Infrastructure.Render.DirectX11.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Textures;
 using Infrastructure.Render.DirectX11.States.RenderStates;
@@ -130,12 +128,12 @@ namespace Infrastructure.Render.DirectX11
 
         public void ClearDepthTarget(ITexture depthTarget, float depth = 1.0f)
         {
-            targetService.ClearDepthBuffer((D3D11Texture)depthTarget, depth);
+            targetService.ClearDepthTarget((D3D11Texture)depthTarget, depth);
         }
 
         public void ClearDepthTargetSlice(ITexture depthTarget, int slice, float depth = 1.0f)
         {
-            targetService.ClearDepthBufferSlice((D3D11Texture)depthTarget, slice, depth);
+            targetService.ClearDepthTargetSlice((D3D11Texture)depthTarget, slice, depth);
         }
 
         public void SetViewport(int x, int y, int width, int height)
@@ -180,18 +178,18 @@ namespace Infrastructure.Render.DirectX11
             ResetBlendState();
         }
 
-        public void Draw(IBuffer vertexBuffer, IShaderProgram shader, IMaterial material)
+        public void Draw(IBuffer vertexBuffer, IShaderProgram shader)
         {
-            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader, (D3D11Material)material))
+            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader))
                 return;
 
             drawService.BindVertexBuffer((D3D11Buffer)vertexBuffer);
             device.Context.Draw((uint)vertexBuffer.Count, 0);
         }
 
-        public void DrawIndexed(IBuffer vertexBuffer, IBuffer indexBuffer, IShaderProgram shader, IMaterial material, RenderPrimitiveTopology topology)
+        public void DrawIndexed(IBuffer vertexBuffer, IBuffer indexBuffer, IShaderProgram shader, RenderPrimitiveTopology topology)
         {
-            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader, (D3D11Material)material))
+            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader))
                 return;
 
             drawService.BindVertexBuffer((D3D11Buffer)vertexBuffer);

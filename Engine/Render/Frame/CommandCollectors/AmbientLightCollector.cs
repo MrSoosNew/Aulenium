@@ -4,55 +4,39 @@ using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Resources;
 using Core.Resources.Data.Lights;
-using Core.Resources.Data.Materials;
+using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class AmbientLightCollector : IFrameCommandCollector
+    public class AmbientLightCollector(string defaultShaderKey = "light_ambient.json") : IFrameCommandCollector
     {
-        private readonly string defaultMaterialKey;
-
-        public AmbientLightCollector(string defaultMaterialKey = "light_ambient.json")
-        {
-            this.defaultMaterialKey = defaultMaterialKey;
-        }
-
-        public void Collect(
-            IEntityDatabase database,
-            IDataService renderDataService,
-            IResourceService resourceService,
-            FrameStorage frameStorage)
+        public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
+            var queue = frameStorage.GetQueue<AmbientLightCommand>();
 
-            foreach (var id in database.Query<Transform, AmbientLight, MaterialRenderer>())
+            foreach (var id in database.Query<Transform, AmbientLight, ShaderRenderer>())
             {
                 var trans = database.GetComponent<Transform>(id);
                 var light = database.GetComponent<AmbientLight>(id);
-                var renderMat = database.GetComponent<MaterialRenderer>(id);
+                var renderShader = database.GetComponent<ShaderRenderer>(id);
 
-                string materialKey = renderMat.MaterialKey;
+                string shaderKey = renderShader.ShaderKey;
 
-                if (!resourceService.TryGetResource<Material>(materialKey, out _))
+                if (!resourceService.TryGetResource<ShaderProgram>(shaderKey, out _))
                 {
-                    materialKey = defaultMaterialKey;
-                    ref var newMaterial = ref database.GetComponent<MaterialRenderer>(id);
-                    newMaterial.MaterialKey = materialKey;
+                    shaderKey = defaultShaderKey;
+                    ref var newShader = ref database.GetComponent<ShaderRenderer>(id);
+                    newShader.ShaderKey = shaderKey;
                 }
 
-                var material = renderDataService.GetMaterial(materialKey);
-                if (material == null || material?.ShaderProgram == null)
-                    continue;
+                var shader = renderDataService.GetShaderProgram(shaderKey);
 
                 var lightData = new AmbientLightData(
-                    trans.Position, 
-                    light.Color, 
-                    light.Intensity, 
-                    light.Range);
+                    trans.Position, light.Color, 
+                    light.Intensity, light.Range);
 
-                var command = new AmbientLightCommand(fullscreenBuffer, material, lightData);
-
-                frameStorage.GetQueue<AmbientLightCommand>().Add(command);
+                queue.Add(new AmbientLightCommand(fullscreenBuffer, shader, lightData));
             }
         }
     }

@@ -141,25 +141,25 @@ namespace App
         {
             CreateCamera(new Vector3(0, 0, -3));
 
-            CreateMeshRenderer("cube.json", "mesh_rough_material.json", new Vector3(4, 0, -4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_semirough_material.json", new Vector3(-4, 0, -4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_semimetal_material.json", new Vector3(-4, 0, 4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_metal_material.json", new Vector3(4, 0, 4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_medium_material.json", new Vector3(0, -1.5f, 0), new Vector3(10, 0.5f, 10));
+            CreateMeshRenderer("cube.json", "mesh_rough_material.json", "basic.json", new Vector3(4, 0, -4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_semirough_material.json", "basic.json", new Vector3(-4, 0, -4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_semimetal_material.json", "basic.json", new Vector3(-4, 0, 4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_metal_material.json", "basic.json", new Vector3(4, 0, 4), Vector3.One);
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(0, -1.5f, 0), new Vector3(10, 0.5f, 10));
 
-            CreatePointLight("light_point_material.json", new Vector3(0, 3, -8), ColorHDR.Yellow, 3f, 20);
-            CreatePointLight("light_point_material.json", new Vector3(0, 3, 8), ColorHDR.Purple, 3f, 20);
-            CreatePointLight("light_point_material.json", new Vector3(-8, 3, 0), ColorHDR.Green, 3f, 20);
-            CreatePointLight("light_point_material.json", new Vector3(8, 3, 0), ColorHDR.Blue, 3f, 20);
+            //CreatePointLight("light_point.json", new Vector3(0, 3, -8), ColorHDR.Yellow, 3f, 20);
+            //CreatePointLight("light_point.json", new Vector3(0, 3, 8), ColorHDR.Purple, 3f, 20);
+            //CreatePointLight("light_point.json", new Vector3(-8, 3, 0), ColorHDR.Green, 3f, 20);
+            //CreatePointLight("light_point.json", new Vector3(8, 3, 0), ColorHDR.Blue, 3f, 20);
 
-            CreateSpotLight("light_spot_material.json", new Vector3(-4, 3, -2), ColorHDR.White, 10f, 20);
+            CreateSpotLight("light_spot.json", new Vector3(0, 3, 0), ColorHDR.White, 10f, 20);
 
-            CreateAmbientLight("light_ambient_material.json", ColorHDR.White, 0.05f, 20);
+            CreateAmbientLight("light_ambient.json", ColorHDR.White, 0.05f, 20);
 
-            //CreateGradientBackground("background_gradient_material.json", Vector3.Zero, ColorHDR.Black, ColorHDR.White, 0.25f, 0, 20);
-            CreatePanoramaBackground("background_panorama_material.json", Vector3.Zero, 20);
+            //CreateGradientBackground("background_gradient.json", Vector3.Zero, ColorHDR.Black, ColorHDR.White, 0.25f, 0, 20);
+            CreatePanoramaBackground("background_panorama_material.json", "background_panorama.json", Vector3.Zero, 20);
             
-            //CreateDebug("debug_material.json", DebugMode.Normal);
+            //CreateDebug("debug.json", DebugMode.Normal);
         }
 
         public EntityId CreateCamera(
@@ -181,19 +181,27 @@ namespace App
         public EntityId CreateMeshRenderer(
             string meshKey,
             string materialKey,
+            string shaderKey,
             Vector3 position,
-            Vector3 scale)
+            Vector3 scale,
+            bool castShadow = true)
         {
-            return ActiveWorld.CreateEntityWithBuilder()
+            var entity = ActiveWorld.CreateEntityWithBuilder()
                 .With(new Transform(position, Quaternion.Identity, scale))
                 .With(new WorldTransform(Matrix4x4.Identity))
                 .With(new MeshRenderer(meshKey))
                 .With(new MaterialRenderer(materialKey))
+                .With(new ShaderRenderer(shaderKey))
                 .Build();
+
+            if (castShadow)
+                ActiveWorld.Database.AddComponent(entity, new ShadowCaster());
+
+            return entity;
         }
 
         public EntityId CreateAmbientLight(
-            string materialKey,
+            string shaderKey,
             ColorHDR color,
             float intensity = 0.1f,
             float range = 10)
@@ -201,12 +209,12 @@ namespace App
             return ActiveWorld.CreateEntityWithBuilder()
                 .With(new Transform(Vector3.Zero, Quaternion.Identity, Vector3.One))
                 .With(new AmbientLight(color, intensity, range))
-                .With(new MaterialRenderer(materialKey))
+                .With(new ShaderRenderer(shaderKey))
                 .Build();
         }
 
         public EntityId CreatePointLight(
-            string materialKey,
+            string shaderKey,
             Vector3 position,
             ColorHDR color,
             float intensity = 1,
@@ -215,12 +223,12 @@ namespace App
             return ActiveWorld.CreateEntityWithBuilder()
                 .With(new Transform(position, Quaternion.Identity, Vector3.One))
                 .With(new PointLight(color, intensity, range))
-                .With(new MaterialRenderer(materialKey))
+                .With(new ShaderRenderer(shaderKey))
                 .Build();
         }
 
         public EntityId CreateSpotLight(
-            string materialKey,
+            string shaderKey,
             Vector3 position,
             ColorHDR color,
             float intensity = 1,
@@ -231,12 +239,12 @@ namespace App
             return ActiveWorld.CreateEntityWithBuilder()
                 .With(new Transform(position, Quaternion.CreateFromYawPitchRoll(180 * MathUtils.DegToRad, -45 * MathUtils.DegToRad, 0), Vector3.One))
                 .With(new SpotLight(color, intensity, range, innerAngle, outerAngle))
-                .With(new MaterialRenderer(materialKey))
+                .With(new ShaderRenderer(shaderKey))
                 .Build();
         }
 
         public EntityId CreateGradientBackground(
-            string materialKey,
+            string shaderKey,
             Vector3 position,
             ColorHDR bottomColor,
             ColorHDR topColor,
@@ -246,29 +254,32 @@ namespace App
         {
             return ActiveWorld.CreateEntityWithBuilder()
                 .With(new Transform(position, Quaternion.Identity, Vector3.One))
-                .With(new MaterialRenderer(materialKey))
+                .With(new ShaderRenderer(shaderKey))
                 .With(new BackgroundGradientRenderer(topColor, bottomColor, smoothness, offset, range))
                 .Build();
         }
 
         public EntityId CreatePanoramaBackground(
             string materialKey,
+            string shaderKey,
             Vector3 position,
             float range = 10)
         {
             return ActiveWorld.CreateEntityWithBuilder()
                 .With(new Transform(position, Quaternion.Identity, Vector3.One))
                 .With(new MaterialRenderer(materialKey))
+                .With(new ShaderRenderer(shaderKey))
                 .With(new BackgroundPanoramaRenderer(range))
                 .Build();
         }
 
         public EntityId CreateDebug(
-            string materialKey,
+            string shaderKey,
             DebugMode mode = DebugMode.Depth)
         {
             return ActiveWorld.CreateEntityWithBuilder()
-                .With(new Debug(materialKey, mode))
+                .With(new Debug(mode))
+                .With(new ShaderRenderer(shaderKey))
                 .Build();
         }
 

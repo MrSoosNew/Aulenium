@@ -72,31 +72,31 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             foreach (var command in commands)
             {
-                var shader = command.Material.ShaderProgram;
+                var shader = command.Shader;
 
-                shader.SetConstants(GetPointLightConstants(inverseVP, cameraPos, command.Light));
+                var constants = GetPointLightConstants(inverseVP, cameraPos, command);
 
+                shader.SetConstants(constants);
                 shader.SetTexture(0, albedoTex);
                 shader.SetTexture(1, normalTex);
                 shader.SetTexture(2, pbrTex);
                 shader.SetTexture(3, depthTex);
-
                 shader.SetSampler(0, DefaultSamplerStates.AnisotropicWrap);
 
-                renderer.Draw(command.VertexBuffer, shader, command.Material);
+                renderer.Draw(command.VertexBuffer, shader);
             }
         }
 
-        private static PointLightConstants GetPointLightConstants(Matrix4x4 inverseViewProjection, Vector3 cameraPosition, PointLightData data)
+        private static PointLightConstants GetPointLightConstants(Matrix4x4 inverseViewProjection, Vector3 cameraPosition, PointLightCommand command)
         {
             return new PointLightConstants
             {
                 InverseViewProjection = inverseViewProjection,
                 CameraPosition = cameraPosition,
-                LightPosition = data.Position,
-                LightIntensity = data.Intensity,
-                LightColor = data.Color.ToVector3(),
-                LightRange = data.Range
+                LightPosition = command.Light.Position,
+                LightIntensity = command.Light.Intensity,
+                LightColor = command.Light.Color.ToVector3(),
+                LightRange = command.Light.Range
             };
         }
     }

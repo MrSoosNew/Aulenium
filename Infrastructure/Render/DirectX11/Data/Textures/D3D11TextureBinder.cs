@@ -9,17 +9,9 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
     {
         private readonly ID3D11ShaderResourceView[] textureSlotCache = new ID3D11ShaderResourceView[8];
 
-        public void Bind(D3D11Material material, D3D11ShaderProgram shader)
+        public void Bind(D3D11ShaderProgram shader)
         {
             int maxSlot = 0;
-
-            var albedo = material.AlbedoTexture as D3D11Texture;
-            var normal = material.NormalTexture as D3D11Texture;
-
-            textureSlotCache[0] = albedo?.ShaderResourceView;
-            textureSlotCache[1] = normal?.ShaderResourceView;
-
-            maxSlot = (int)MathUtils.Max(maxSlot, 2);
 
             var boundTextures = shader.GetBoundTextures();
             if (!boundTextures.IsEmpty)

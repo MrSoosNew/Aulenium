@@ -7,21 +7,11 @@ using Core.Resources.Data.Geometries;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class ShadowCasterCollector : IFrameCommandCollector
+    public class ShadowCasterCollector(string defaultMeshKey = "cube.json", string defaultShaderKey = "shadow.json") : IFrameCommandCollector
     {
-        private readonly string defaultMeshKey;
-
-        public ShadowCasterCollector(string defaultMeshKey = "cube.json")
+        public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
         {
-            this.defaultMeshKey = defaultMeshKey;
-        }
-
-        public void Collect(
-            IEntityDatabase database, 
-            IDataService renderDataService, 
-            IResourceService resourceService, 
-            FrameStorage frameStorage)
-        {
+            var shader = renderDataService.GetShaderProgram(defaultShaderKey);
             var queue = frameStorage.GetQueue<ShadowCasterCommand>();
 
             foreach (var id in database.Query<ShadowCaster, MeshRenderer, WorldTransform>())
@@ -40,7 +30,7 @@ namespace Engine.Render.Frame.CommandCollectors
 
                 var mesh = renderDataService.GetMesh(meshKey);
 
-                queue.Add(new ShadowCasterCommand(mesh, trans.Matrix));
+                queue.Add(new ShadowCasterCommand(mesh, shader, trans.Matrix));
             }
         }
     }

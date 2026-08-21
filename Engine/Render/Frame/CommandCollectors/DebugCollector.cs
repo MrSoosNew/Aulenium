@@ -3,19 +3,12 @@ using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Resources;
-using Core.Resources.Data.Materials;
+using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class DebugCollector : IFrameCommandCollector
+    public class DebugCollector(string defaultShaderKey = "debug.json") : IFrameCommandCollector
     {
-        private readonly string defaultMaterialKey;
-
-        public DebugCollector(string defaultMaterialKey = "debug_material.json")
-        {
-            this.defaultMaterialKey = defaultMaterialKey;
-        }
-
         public void Collect(
             IEntityDatabase database,
             IDataService renderDataService,
@@ -23,23 +16,23 @@ namespace Engine.Render.Frame.CommandCollectors
             FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
+            var queue = frameStorage.GetQueue<DebugCommand>();
 
-            foreach (var id in database.Query<Debug>())
+            foreach (var id in database.Query<Debug, ShaderRenderer>())
             {
                 var debug = database.GetComponent<Debug>(id);
+                var renderShader = database.GetComponent<ShaderRenderer>(id);
 
-                string materialKey = debug.MaterialKey;
+                string shaderKey = renderShader.ShaderKey;
 
-                if (!resourceService.TryGetResource<Material>(materialKey, out _))
+                if (!resourceService.TryGetResource<ShaderProgram>(shaderKey, out _))
                 {
-                    materialKey = defaultMaterialKey;
-                    ref var newDebug = ref database.GetComponent<Debug>(id);
-                    newDebug.MaterialKey = materialKey;
+                    shaderKey = defaultShaderKey;
+                    ref var newShader = ref database.GetComponent<ShaderRenderer>(id);
+                    newShader.ShaderKey = shaderKey;
                 }
 
-                var material = renderDataService.GetMaterial(materialKey);
-                if (material == null || material?.ShaderProgram == null)
-                    continue;
+                var shader = renderDataService.GetShaderProgram(shaderKey);
 
                 float nearPlane = 0.1f;
                 float farPlane = 100;
@@ -51,9 +44,7 @@ namespace Engine.Render.Frame.CommandCollectors
                     farPlane = camera.FarPlane;
                 }
 
-                var command = new DebugCommand(fullscreenBuffer, material, nearPlane, farPlane, debug.Mode);
-
-                frameStorage.GetQueue<DebugCommand>().Add(command);
+                queue.Add(new DebugCommand(fullscreenBuffer, shader, nearPlane, farPlane, debug.Mode));
             }
         }
     }

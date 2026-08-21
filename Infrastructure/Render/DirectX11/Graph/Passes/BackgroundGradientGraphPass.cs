@@ -6,6 +6,7 @@ using Engine.Render.Graph;
 using Math.Matrix;
 using Math.Vectors;
 using System.Runtime.InteropServices;
+using static Infrastructure.Render.DirectX11.Graph.Passes.BackgroundPanoramaGraphPass;
 
 namespace Infrastructure.Render.DirectX11.Graph.Passes
 {
@@ -62,23 +63,28 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             foreach (var command in commands)
             {
-                var shader = command.Material.ShaderProgram;
+                var shader = command.Shader;
 
-                var constants = new GradientShaderConstants
-                {
-                    InverseViewProjection = invVP,
-                    TopColor = command.Data.TopColor.ToVector4(),
-                    BottomColor = command.Data.BottomColor.ToVector4(),
-                    Position = command.Data.Position,
-                    Range = command.Data.Range,
-                    Smoothness = command.Data.Smoothness,
-                    Offset = command.Data.Offset
-                };
+                var constants = GetGradientShaderConstants(invVP, command);
 
                 shader.SetConstants(constants);
 
-                renderer.Draw(command.VertexBuffer, shader, command.Material);
+                renderer.Draw(command.VertexBuffer, shader);
             }
+        }
+
+        private static GradientShaderConstants GetGradientShaderConstants(Matrix4x4 invVP, BackgroundGradientCommand command)
+        {
+            return new GradientShaderConstants
+            {
+                InverseViewProjection = invVP,
+                TopColor = command.Data.TopColor.ToVector4(),
+                BottomColor = command.Data.BottomColor.ToVector4(),
+                Position = command.Data.Position,
+                Range = command.Data.Range,
+                Smoothness = command.Data.Smoothness,
+                Offset = command.Data.Offset
+            };
         }
 
         private static Matrix4x4 GetViewWithoutTranslation(Matrix4x4 viewMatrix)

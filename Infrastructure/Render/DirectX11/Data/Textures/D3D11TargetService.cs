@@ -52,7 +52,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             activeDSV = null;
             CurrentTarget = colorTarget;
 
-            context.OMSetRenderTargets(1, activeRTVs, null);
+            context.OMSetRenderTargets(1, activeRTVs, activeDSV);
         }
 
         public void SetDepthTargetSliceOnly(D3D11Texture depthTarget, int slice)
@@ -71,7 +71,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             activeDSV = dsv;
             CurrentTarget = null;
 
-            context.OMSetRenderTargets(0, activeRTVs, activeDSV);
+            context.OMSetRenderTargets(0, null, activeDSV);
         }
 
         public void SetColorsAndDepthTargets(D3D11Texture[] colorTargets, D3D11Texture depthTarget)
@@ -128,7 +128,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
                 ClearRenderTarget(target, color);
         }
 
-        public void ClearDepthBuffer(D3D11Texture depthTarget, float depth = 1.0f)
+        public void ClearDepthTarget(D3D11Texture depthTarget, float depth = 1.0f)
         {
             ArgumentNullException.ThrowIfNull(depthTarget);
 
@@ -142,7 +142,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             }
         }
 
-        public void ClearDepthBufferSlice(D3D11Texture depthTarget, int slice, float depth = 1.0f)
+        public void ClearDepthTargetSlice(D3D11Texture depthTarget, int slice, float depth = 1.0f)
         {
             var dsv = GetRequiredDSV(depthTarget, slice, nameof(depthTarget));
             context.ClearDepthStencilView(dsv, DepthStencilClearFlags.Depth, depth, 0);

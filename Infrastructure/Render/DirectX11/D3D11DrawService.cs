@@ -36,17 +36,14 @@ namespace Infrastructure.Render.DirectX11
             topologyBinder = new(context);
         }
 
-        public bool PrepareDraw(
-            D3D11Buffer vertexBuffer,
-            D3D11ShaderProgram shader,
-            D3D11Material material)
+        public bool PrepareDraw(D3D11Buffer vertexBuffer, D3D11ShaderProgram shader)
         {
             if (shader == null || vertexBuffer == null)
                 return false;
 
             BindShader(shader);
             BindConstantBuffer(shader);
-            BindTextures(material, shader);
+            BindTextures(shader);
             BindSamplers(shader);
 
             shader.ResetState();
@@ -74,9 +71,9 @@ namespace Infrastructure.Render.DirectX11
             shaderBinder.Bind(shader);
         }
 
-        private void BindTextures(D3D11Material material, D3D11ShaderProgram shader)
+        private void BindTextures(D3D11ShaderProgram shader)
         {
-            textureBinder.Bind(material, shader);
+            textureBinder.Bind(shader);
         }
 
         private void BindSamplers(D3D11ShaderProgram shader)

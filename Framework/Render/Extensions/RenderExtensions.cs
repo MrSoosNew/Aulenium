@@ -15,6 +15,7 @@ namespace Framework.Render.Extensions
                 .AddCollector(new SpotLightCollector())
                 .AddCollector(new AmbientLightCollector())
                 .AddCollector(new DirectionalLightCollector())
+                .AddCollector(new ShadowCasterCollector())
                 .AddCollector(new DebugCollector());
         }
 
@@ -28,6 +29,7 @@ namespace Framework.Render.Extensions
                 .AddPass(new PointLightGraphPass())
                 .AddPass(new DirectionalLightGraphPass())
                 .AddPass(new SpotLightGraphPass())
+                .AddPass(new SpotShadowPass())
                 .AddPass(new DebugGraphPass());
         }
     }

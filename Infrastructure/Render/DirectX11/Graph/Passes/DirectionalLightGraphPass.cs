@@ -72,31 +72,31 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
             foreach (var command in commands)
             {
-                var shader = command.Material.ShaderProgram;
+                var shader = command.Shader;
 
-                shader.SetConstants(GetDirectionalLightConstants(inverseVP, cameraPos, command.Light));
+                var constants = GetDirectionalLightConstants(inverseVP, cameraPos, command);
 
+                shader.SetConstants(constants);
                 shader.SetTexture(0, albedoTex);
                 shader.SetTexture(1, normalTex);
                 shader.SetTexture(2, pbrTex);
                 shader.SetTexture(3, depthTex);
-
                 shader.SetSampler(0, DefaultSamplerStates.AnisotropicWrap);
 
-                renderer.Draw(command.VertexBuffer, shader, command.Material);
+                renderer.Draw(command.VertexBuffer, shader);
             }
         }
 
-        private static DirectionalLightConstants GetDirectionalLightConstants(Matrix4x4 inverseViewProjection, Vector3 cameraPosition, DirectionalLightData data)
+        private static DirectionalLightConstants GetDirectionalLightConstants(Matrix4x4 inverseViewProjection, Vector3 cameraPosition, DirectionalLightCommand command)
         {
             return new DirectionalLightConstants
             {
                 InverseViewProjection = inverseViewProjection,
                 CameraPosition = cameraPosition,
-                LightIntensity = data.Intensity,
-                LightColor = data.Color.ToVector3(),
-                LightRange = data.Range,
-                LightDirection = data.Direction
+                LightIntensity = command.Light.Intensity,
+                LightColor = command.Light.Color.ToVector3(),
+                LightRange = command.Light.Range,
+                LightDirection = command.Light.Direction
             };
         }
     }
