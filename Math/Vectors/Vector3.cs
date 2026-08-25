@@ -56,8 +56,11 @@ namespace Math.Vectors
         public static Vector3 UnitZ => new(0, 0, 1);
 
         public static Vector3 Up => UnitY;
-
+        public static Vector3 Down => -UnitY;
         public static Vector3 Forward => UnitZ;
+        public static Vector3 Backward => -UnitZ;
+        public static Vector3 Right => UnitX;
+        public static Vector3 Left => -UnitX;
 
         public static float Dot(Vector3 a, Vector3 b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
 

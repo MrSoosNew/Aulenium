@@ -106,19 +106,19 @@ namespace Infrastructure.Render.DirectX11
             using var backBuffer = swapChain.GetBuffer<ID3D11Texture2D>(0);
             var rtv = device.CreateRenderTargetView(backBuffer);
 
+            var sizeDescription = TextureSize.Absolute(width, height);
+
             var mainDesc = new TextureDescription(
-                width, height, 
-                1, 1, 1, 1,
-                TextureClearValue.ColorTarget(ColorHDR.Black), 
+                sizeDescription, 1, 1,
+                TextureClear.ColorTarget(ColorHDR.Black), 
                 TextureFormat.Rgba32, TextureDimension.Texture2D, 
                 TextureBindFlags.RenderTarget | TextureBindFlags.ShaderResource, 1);
 
             mainTarget = new D3D11Texture(mainDesc, backBuffer, rtvs: [rtv]);
 
             var depthDesc = new TextureDescription(
-                width, height,
-                1, 1, 1, 1,
-                TextureClearValue.DepthTarget(1.0f),
+               sizeDescription, 1, 1,
+                TextureClear.DepthTarget(1.0f),
                 TextureFormat.Depth24Stencil8, TextureDimension.Texture2D,
                 TextureBindFlags.DepthStencil | TextureBindFlags.ShaderResource, 1);
 

@@ -74,11 +74,15 @@ namespace Core.Render.Frame
         public readonly IShaderProgram Shader;
         public readonly PointLightData Light;
 
-        public PointLightCommand(IBuffer vertexBuffer, IShaderProgram shader, PointLightData light)
+        public readonly int ShadowAtlasIndex;
+
+        public PointLightCommand(IBuffer vertexBuffer, IShaderProgram shader, PointLightData light, int shadowAtlasIndex = -1)
         {
             VertexBuffer = vertexBuffer;
             Shader = shader;
             Light = light;
+
+            ShadowAtlasIndex = shadowAtlasIndex;
         }
     }
 

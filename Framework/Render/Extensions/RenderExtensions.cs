@@ -30,6 +30,7 @@ namespace Framework.Render.Extensions
                 .AddPass(new DirectionalLightGraphPass())
                 .AddPass(new SpotLightGraphPass())
                 .AddPass(new SpotShadowPass())
+                .AddPass(new PointShadowPass())
                 .AddPass(new DebugGraphPass());
         }
     }

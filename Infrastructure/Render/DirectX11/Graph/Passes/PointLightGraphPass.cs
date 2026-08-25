@@ -3,7 +3,6 @@ using Core.Render.Frame;
 using Core.Render.Graph;
 using Core.Render.States.RenderStates;
 using Core.Render.States.SamplerStates;
-using Core.Resources.Data.Lights;
 using Engine.Render.Graph;
 using Math.Matrix;
 using Math.Vectors;
@@ -22,7 +21,7 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             public Vector3 LightPosition;
             public float LightRange;
             public Vector3 LightColor;
-            public float Padding;
+            public int ShadowAtlasIndex;
         }
 
         public string Name => "PointLight";
@@ -32,6 +31,7 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
         private TextureHandle pbrHandle;
         private TextureHandle depthHandle;
         private TextureHandle mainTargetHandle;
+        private TextureHandle shadowAtlasHandle;
 
         public void Setup(IGraphBuilder builder)
         {
@@ -39,6 +39,7 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             normalHandle = builder.Read(builder.GetTransientTexture("Normal"));
             pbrHandle = builder.Read(builder.GetTransientTexture("PBR"));
             depthHandle = builder.Read(builder.GetExternalTexture(RenderGraphResources.DepthTarget));
+            shadowAtlasHandle = builder.Read(builder.GetTransientTexture("PointShadowAtlas"));
 
             mainTargetHandle = builder.Write(builder.GetExternalTexture(RenderGraphResources.MainTarget));
 
@@ -58,6 +59,7 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             var pbrTex = context.GetTexture(pbrHandle);
             var depthTex = context.GetTexture(depthHandle);
             var mainTarget = context.GetTexture(mainTargetHandle);
+            var shadowAtlasTex = context.GetTexture(shadowAtlasHandle);
 
             renderer.SetRasterizerState(DefaultRenderState.CullNone);
             renderer.SetDepthStencilState(DefaultRenderState.DisabledDepth);
@@ -73,7 +75,6 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             foreach (var command in commands)
             {
                 var shader = command.Shader;
-
                 var constants = GetPointLightConstants(inverseVP, cameraPos, command);
 
                 shader.SetConstants(constants);
@@ -81,7 +82,9 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
                 shader.SetTexture(1, normalTex);
                 shader.SetTexture(2, pbrTex);
                 shader.SetTexture(3, depthTex);
+                shader.SetTexture(4, shadowAtlasTex);
                 shader.SetSampler(0, DefaultSamplerStates.AnisotropicWrap);
+                shader.SetSampler(1, DefaultSamplerStates.ShadowPCF2x2);
 
                 renderer.Draw(command.VertexBuffer, shader);
             }
@@ -96,7 +99,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
                 LightPosition = command.Light.Position,
                 LightIntensity = command.Light.Intensity,
                 LightColor = command.Light.Color.ToVector3(),
-                LightRange = command.Light.Range
+                LightRange = command.Light.Range,
+                ShadowAtlasIndex = command.ShadowAtlasIndex
             };
         }
     }

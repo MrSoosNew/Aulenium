@@ -71,7 +71,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
             activeDSV = dsv;
             CurrentTarget = null;
 
-            context.OMSetRenderTargets(0, null, activeDSV);
+            context.OMSetRenderTargets(0, activeRTVs, activeDSV);
         }
 
         public void SetColorsAndDepthTargets(D3D11Texture[] colorTargets, D3D11Texture depthTarget)

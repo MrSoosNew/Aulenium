@@ -1,21 +1,26 @@
 ﻿using Core.Render.Data.Textures;
 using Infrastructure.Render.DirectX11.Adapters;
-using Math.Utilities;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
+namespace Infrastructure.Render.DirectX11.Data.Textures.Processors
 {
-    internal static class D3D11TextureCubeCreator
+    public static class D3D11TextureCubeArrayProcessor
     {
         public static ITexture Create(ID3D11Device device, in TextureDescription desc, byte[] initialPixels)
         {
+            if (desc.ArraySize % 6 != 0)
+                throw new ArgumentException($"ArraySize для TextureCubeArray должен быть кратен 6. Получено: {desc.ArraySize}");
+
             bool isDepth = desc.BindFlags.HasFlag(TextureBindFlags.DepthStencil);
             bool isAutoMips = desc.MipLevels == 0;
+            int totalFaces = desc.ArraySize;
+            int cubeCount = totalFaces / 6;
 
             var dxgiFormat = D3D11FormatAdapter.ToDxgiFormat(desc.Format);
             var bindFlags = D3D11BindFlagsAdapter.ToD3D11BindFlags(desc.BindFlags);
+
             var miscFlags = ResourceOptionFlags.TextureCube;
 
             if (isAutoMips)
@@ -27,18 +32,13 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
                     bindFlags |= BindFlags.RenderTarget;
             }
 
-            uint mipLevels = isAutoMips ? 0u : (uint)desc.MipLevels;
-
-            int cubeCount = (int)MathUtils.Max(1, desc.ArraySize / 6);
-            int totalFaces = cubeCount * 6;
-
             var texDesc = new Texture2DDescription
             {
-                Width = (uint)desc.Width,
-                Height = (uint)desc.Height,
+                Width = (uint)desc.Size.Width,
+                Height = (uint)desc.Size.Height,
                 Format = dxgiFormat,
                 ArraySize = (uint)totalFaces,
-                MipLevels = mipLevels,
+                MipLevels = isAutoMips ? 0u : (uint)desc.MipLevels,
                 BindFlags = bindFlags,
                 Usage = ResourceUsage.Default,
                 CPUAccessFlags = CpuAccessFlags.None,
@@ -46,7 +46,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
                 SampleDescription = new SampleDescription(1, 0)
             };
 
-            ID3D11Texture2D d3dTexture = CreateD3DTextureResource(device, texDesc, desc, initialPixels, isAutoMips, totalFaces);
+            ID3D11Texture2D d3dTexture = CreateD3DTextureResource(device, texDesc, desc, initialPixels);
             ID3D11ShaderResourceView srv = null;
             if (desc.BindFlags.HasFlag(TextureBindFlags.ShaderResource) || isAutoMips)
             {
@@ -59,29 +59,15 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
                 var srvDesc = new ShaderResourceViewDescription
                 {
                     Format = srvFormat,
-                    ViewDimension = totalFaces > 6
-                        ? ShaderResourceViewDimension.TextureCubeArray
-                        : ShaderResourceViewDimension.TextureCube,
-                };
-
-                if (totalFaces > 6)
-                {
-                    srvDesc.TextureCubeArray = new TextureCubeArrayShaderResourceView
+                    ViewDimension = ShaderResourceViewDimension.TextureCubeArray,
+                    TextureCubeArray = new TextureCubeArrayShaderResourceView
                     {
                         MostDetailedMip = 0,
                         MipLevels = srvMipLevels,
                         First2DArrayFace = 0,
                         NumCubes = (uint)cubeCount
-                    };
-                }
-                else
-                {
-                    srvDesc.TextureCube = new TextureCubeShaderResourceView
-                    {
-                        MostDetailedMip = 0,
-                        MipLevels = srvMipLevels
-                    };
-                }
+                    }
+                };
 
                 srv = device.CreateShaderResourceView(d3dTexture, srvDesc);
 
@@ -135,32 +121,33 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
             return new D3D11Texture(desc, d3dTexture, srv, rtvs, dsvs);
         }
 
-        private static ID3D11Texture2D CreateD3DTextureResource(ID3D11Device device, Texture2DDescription texDesc, in TextureDescription desc, byte[] initialPixels, bool isAutoMips, int totalFaces)
+        private static ID3D11Texture2D CreateD3DTextureResource(ID3D11Device device, Texture2DDescription texDesc, in TextureDescription desc, byte[] initialPixels)
         {
             if (initialPixels == null || initialPixels.Length == 0)
                 return device.CreateTexture2D(texDesc);
 
-            uint rowPitch = D3D11FormatAdapter.CalculateRowPitch(desc.Format, desc.Width);
-            uint faceSize = rowPitch * (uint)desc.Height;
+            uint rowPitch = D3D11FormatAdapter.CalculateRowPitch(desc.Format, desc.Size.Width);
+            uint slicePitch = rowPitch * (uint)desc.Size.Height;
+            uint expectedSize = slicePitch * (uint)desc.ArraySize;
 
-            var texture = device.CreateTexture2D(texDesc);
-            var actualMipLevels = texture.Description.MipLevels;
+            if (initialPixels.Length < expectedSize)
+                throw new ArgumentException($"Недостаточно данных для инициализации TextureCubeArray. Ожидается {expectedSize} байт, получено {initialPixels.Length}.");
+
+            var subresources = new SubresourceData[desc.ArraySize];
 
             unsafe
             {
                 fixed (byte* p = initialPixels)
                 {
-                    for (int i = 0; i < totalFaces; i++)
+                    for (int i = 0; i < desc.ArraySize; i++)
                     {
-                        IntPtr pFaceData = (IntPtr)(p + (i * faceSize));
-                        uint subresourceIndex = (uint)(i * actualMipLevels);
-
-                        device.ImmediateContext.UpdateSubresource(pFaceData, texture, 0, rowPitch, subresourceIndex);
+                        IntPtr dataPointer = (IntPtr)(p + i * slicePitch);
+                        subresources[i] = new SubresourceData(dataPointer, rowPitch, slicePitch);
                     }
                 }
             }
 
-            return texture;
+            return device.CreateTexture2D(texDesc, subresources);
         }
     }
 }

@@ -8,7 +8,6 @@ using Infrastructure.Render.DirectX11.Data.Textures;
 using Math.Matrix;
 using Math.Utilities;
 using Math.Vectors;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace Infrastructure.Render.DirectX11.Graph.Passes
@@ -24,17 +23,20 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             public Matrix4x4 WorldViewProjection;
         }
 
-        private const int MaxLights = 32;
-        private const int Resolution = 1024;
+        private const int MaxLights = 16;
+        private const int Resolution = 4096;
 
         public void Setup(IGraphBuilder builder)
         {
+            var sizeDescription = TextureSize.Absolute(Resolution, Resolution);
             var bindFlags = TextureBindFlags.DepthStencil | TextureBindFlags.ShaderResource;
-            var desc = TextureDescription.Absolute(
-                Resolution, Resolution, MaxLights,
-                TextureClearValue.DepthTarget(1.0f),
-                TextureFormat.Depth32Float, bindFlags,
-                TextureDimension.Texture2DArray, 1);
+
+            var desc = new TextureDescription(
+                sizeDescription, MaxLights, 1,
+                TextureClear.None,
+                TextureFormat.Depth24Stencil8,
+                TextureDimension.Texture2DArray,
+                bindFlags, 1);
 
             atlasDepthHandle = builder.Write(builder.CreateTransientTexture("ShadowAtlasDepth", desc));
             builder.NeverCull();
@@ -46,7 +48,8 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             var lightCommands = lightQueue.GetCommands();
             var casterCommands = frameStorage.GetQueue<ShadowCasterCommand>().GetCommands();
 
-            if (lightCommands.IsEmpty || casterCommands.IsEmpty) return;
+            if (lightCommands.IsEmpty || casterCommands.IsEmpty) 
+                return;
 
             var renderer = context.Renderer;
             var atlasTarget = (D3D11Texture)context.GetTexture(atlasDepthHandle);
@@ -71,14 +74,17 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
                 lightQueue[i] = new SpotLightCommand(cmd.VertexBuffer, cmd.Shader, cmd.Light, currentSlot, lightVP);
 
                 renderer.SetDepthTargetSliceOnly(atlasTarget, currentSlot);
-                renderer.ClearDepthTargetSlice(atlasTarget, currentSlot);
+                renderer.ClearDepthTargetSlice(atlasTarget, currentSlot, 1);
 
                 foreach (var caster in casterCommands)
                 {
+                    var shader = caster.Shader;
+                    var mesh = caster.Mesh;
                     var constants = GetShadowConstants(caster, lightVP);
 
-                    caster.Shader.SetConstants(constants);
-                    renderer.DrawIndexed(caster.Mesh.VertexBuffer, caster.Mesh.IndexBuffer, caster.Shader, caster.Mesh.PrimitiveTopology);
+                    shader.SetConstants(constants);
+
+                    renderer.DrawIndexed(mesh.VertexBuffer, mesh.IndexBuffer, shader, mesh.PrimitiveTopology);
                 }
 
                 currentSlot++;
@@ -89,12 +95,19 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
 
         private static Matrix4x4 CalculateLightViewProjection(SpotLightData light)
         {
-            float fovRadians = MathUtils.DegToRad * light.OuterAngle * 2.0f;
+            float fovRadians = MathUtils.DegToRad * light.OuterAngle * 2;
+            var direction = -light.Direction;
 
-            var view = Matrix4x4.CreateLookAt(light.Position, light.Position + light.Direction, Vector3.Up);
+            var eye = light.Position;
+            var target = light.Position + direction;
+
+            var up = MathUtils.Abs(direction.Y) > 0.99f ? Vector3.UnitZ : Vector3.UnitY;
+            var view = Matrix4x4.CreateLookAt(eye, target, up);
             var proj = Matrix4x4.CreatePerspective(fovRadians, 1.0f, 0.1f, light.Range);
 
-            return view * proj;
+            var viewProj = view * proj;
+
+            return viewProj;
         }
 
         private static ShadowConstants GetShadowConstants(ShadowCasterCommand casterCommand, Matrix4x4 lightVP)

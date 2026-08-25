@@ -71,7 +71,7 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
             renderer.SetBlendState(DefaultRenderState.AdditiveBlend);
 
             renderer.SetColorTargetOnly(mainTarget);
-            renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
+            renderer.SetViewport(0, 0, renderer.FrameContext.Width, renderer.FrameContext.Height);
 
             var camera = renderer.FrameContext.ActiveCamera;
             var inverseVP = camera.ViewProjectionMatrix.Inverse();

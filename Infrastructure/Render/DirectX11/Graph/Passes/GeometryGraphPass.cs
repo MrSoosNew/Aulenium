@@ -40,20 +40,28 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
         {
             var bindFlags = TextureBindFlags.RenderTarget | TextureBindFlags.ShaderResource;
 
-            var albedoDesc = TextureDescription.FullScreen(
-                1, TextureClearValue.ColorTarget(ColorHDR.Black), 
-                TextureFormat.Rgba32, bindFlags, 
-                TextureDimension.Texture2D, 1);
+            var sizeDescription = TextureSize.FullScreen(1, 1);
 
-            var normalDesc = TextureDescription.FullScreen(
-                1, TextureClearValue.ColorTarget(new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f)), 
-                TextureFormat.Rgba16_Float, bindFlags, 
-                TextureDimension.Texture2D, 1);
+            var albedoDesc = new TextureDescription(
+                sizeDescription, 1, 1,
+                TextureClear.ColorTarget(ColorHDR.Black), 
+                TextureFormat.Rgba32, 
+                TextureDimension.Texture2D, 
+                bindFlags, 1);
 
-            var pbrDesc = TextureDescription.FullScreen(
-                1, TextureClearValue.ColorTarget(ColorHDR.Black), 
-                TextureFormat.Rgba32, bindFlags, 
-                TextureDimension.Texture2D, 1);
+            var normalDesc = new TextureDescription(
+                sizeDescription, 1, 1, 
+                TextureClear.ColorTarget(new ColorHDR(0.5f, 0.5f, 1.0f, 1.0f)), 
+                TextureFormat.Rgba16_Float,
+                TextureDimension.Texture2D, 
+                bindFlags, 1);
+
+            var pbrDesc = new TextureDescription(
+                sizeDescription, 1, 1, 
+                TextureClear.ColorTarget(ColorHDR.Black), 
+                TextureFormat.Rgba32, 
+                TextureDimension.Texture2D,
+                bindFlags, 1);
 
             albedoHandle = builder.Write(builder.CreateTransientTexture("Albedo", albedoDesc));
             normalHandle = builder.Write(builder.CreateTransientTexture("Normal", normalDesc));

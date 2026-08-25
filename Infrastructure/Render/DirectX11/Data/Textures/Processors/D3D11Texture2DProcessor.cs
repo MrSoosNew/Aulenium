@@ -4,9 +4,9 @@ using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
+namespace Infrastructure.Render.DirectX11.Data.Textures.Processors
 {
-    internal static class D3D11Texture2DCreator
+    public static class D3D11Texture2DProcessor
     {
         public static ITexture Create(ID3D11Device device, in TextureDescription desc, byte[] initialPixels)
         {
@@ -33,7 +33,10 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
                 {
                     Format = D3D11FormatAdapter.ToDxgiDsvFormat(desc.Format),
                     ViewDimension = DepthStencilViewDimension.Texture2D,
-                    Texture2D = new Texture2DDepthStencilView { MipSlice = 0 }
+                    Texture2D = new Texture2DDepthStencilView 
+                    { 
+                        MipSlice = 0 
+                    }
                 };
                 dsvs = [device.CreateDepthStencilView(d3dTexture, dsvDesc)];
             }
@@ -60,8 +63,8 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
 
             var texDesc = new Texture2DDescription
             {
-                Width = (uint)desc.Width,
-                Height = (uint)desc.Height,
+                Width = (uint)desc.Size.Width,
+                Height = (uint)desc.Size.Height,
                 Format = D3D11FormatAdapter.ToDxgiFormat(desc.Format),
                 ArraySize = 1,
                 MipLevels = isAutoMips ? 0u : (uint)desc.MipLevels,
@@ -77,7 +80,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
                 texture = device.CreateTexture2D(texDesc);
             else
             {
-                uint rowPitch = D3D11FormatAdapter.CalculateRowPitch(desc.Format, desc.Width);
+                uint rowPitch = D3D11FormatAdapter.CalculateRowPitch(desc.Format, desc.Size.Width);
                 if (isAutoMips)
                 {
                     texture = device.CreateTexture2D(texDesc);
@@ -89,8 +92,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
                     {
                         fixed (byte* p = initialPixels)
                         {
-                            var subresource = new SubresourceData((IntPtr)p, rowPitch, 0);
-                            texture = device.CreateTexture2D(texDesc, subresource);
+                            texture = device.CreateTexture2D(texDesc, new SubresourceData((IntPtr)p, rowPitch, 0));
                         }
                     }
                 }

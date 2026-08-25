@@ -85,11 +85,11 @@ namespace Engine.Render.Data
             {
                 var resource = resourceService.GetResource<Texture>(textureKey);
 
+                var sizeDescription = TextureSize.Absolute(resource.Data.Width, resource.Data.Height);
+
                 var desc = new TextureDescription(
-                    resource.Data.Width,
-                    resource.Data.Height,
-                    1, 1, 1, 1,
-                    TextureClearValue.None,
+                    sizeDescription, 1, 1,
+                    TextureClear.None,
                     resource.MetaData.Format,
                     resource.MetaData.Dimension,
                     TextureBindFlags.ShaderResource | TextureBindFlags.RenderTarget,

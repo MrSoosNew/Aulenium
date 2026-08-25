@@ -9,7 +9,11 @@ namespace Engine.Render.Frame.CommandCollectors
 {
     public class ShadowCasterCollector(string defaultMeshKey = "cube.json", string defaultShaderKey = "shadow.json") : IFrameCommandCollector
     {
-        public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
+        public void Collect(
+            IEntityDatabase database, 
+            IDataService renderDataService, 
+            IResourceService resourceService, 
+            FrameStorage frameStorage)
         {
             var shader = renderDataService.GetShaderProgram(defaultShaderKey);
             var queue = frameStorage.GetQueue<ShadowCasterCommand>();

@@ -141,18 +141,24 @@ namespace App
         {
             CreateCamera(new Vector3(0, 0, -3));
 
-            CreateMeshRenderer("cube.json", "mesh_rough_material.json", "basic.json", new Vector3(4, 0, -4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_semirough_material.json", "basic.json", new Vector3(-4, 0, -4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_semimetal_material.json", "basic.json", new Vector3(-4, 0, 4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_metal_material.json", "basic.json", new Vector3(4, 0, 4), Vector3.One);
-            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(0, -1.5f, 0), new Vector3(10, 0.5f, 10));
+            CreateMeshRenderer("cube.json", "mesh_rough_material.json", "basic.json", new Vector3(4, 0, -4), new Vector3(0.5f, 10, 0.5f));
+            CreateMeshRenderer("cube.json", "mesh_semirough_material.json", "basic.json", new Vector3(-4, 0, -4), new Vector3(0.5f, 10, 0.5f));
+            CreateMeshRenderer("cube.json", "mesh_semimetal_material.json", "basic.json", new Vector3(-4, 0, 4), new Vector3(0.5f, 10, 0.5f));
+            CreateMeshRenderer("cube.json", "mesh_metal_material.json", "basic.json", new Vector3(4, 0, 4), new Vector3(0.5f, 10, 0.5f));
 
-            //CreatePointLight("light_point.json", new Vector3(0, 3, -8), ColorHDR.Yellow, 3f, 20);
-            //CreatePointLight("light_point.json", new Vector3(0, 3, 8), ColorHDR.Purple, 3f, 20);
-            //CreatePointLight("light_point.json", new Vector3(-8, 3, 0), ColorHDR.Green, 3f, 20);
-            //CreatePointLight("light_point.json", new Vector3(8, 3, 0), ColorHDR.Blue, 3f, 20);
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(0, -10, 0), new Vector3(10, 0.5f, 10));
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(0, 10, 0), new Vector3(10, 0.5f, 10));
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(-10, 0, 0), new Vector3(0.5f, 10, 10));
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(10, 0, 0), new Vector3(0.5f, 10, 10));
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(0, 0, -10), new Vector3(10, 10, 0.5f));
+            CreateMeshRenderer("cube.json", "mesh_medium_material.json", "basic.json", new Vector3(0, 0, 10), new Vector3(10, 10, 0.5f));
 
-            CreateSpotLight("light_spot.json", new Vector3(0, 3, 0), ColorHDR.White, 10f, 20);
+            //CreatePointLight("light_point.json", new Vector3(0, -4, -2), ColorHDR.Yellow, 1, 40);
+            //CreatePointLight("light_point.json", new Vector3(0, -4, 2), ColorHDR.Purple, 1, 40);
+            //CreatePointLight("light_point.json", new Vector3(-2, -4, 0), ColorHDR.Green, 1, 40);
+            //CreatePointLight("light_point.json", new Vector3(2, -4, 0), ColorHDR.Blue, 1, 40);
+
+            CreateSpotLight("light_spot.json", new Vector3(0, 0, 0), ColorHDR.White, 5, 40);
 
             CreateAmbientLight("light_ambient.json", ColorHDR.White, 0.05f, 20);
 
@@ -233,11 +239,11 @@ namespace App
             ColorHDR color,
             float intensity = 1,
             float range = 10,
-            float innerAngle = 10,
-            float outerAngle = 45)
+            float innerAngle = 30,
+            float outerAngle = 75)
         {
             return ActiveWorld.CreateEntityWithBuilder()
-                .With(new Transform(position, Quaternion.CreateFromYawPitchRoll(180 * MathUtils.DegToRad, -45 * MathUtils.DegToRad, 0), Vector3.One))
+                .With(new Transform(position, Quaternion.CreateFromYawPitchRoll(180 * MathUtils.DegToRad, -90 * MathUtils.DegToRad, 0), Vector3.One))
                 .With(new SpotLight(color, intensity, range, innerAngle, outerAngle))
                 .With(new ShaderRenderer(shaderKey))
                 .Build();

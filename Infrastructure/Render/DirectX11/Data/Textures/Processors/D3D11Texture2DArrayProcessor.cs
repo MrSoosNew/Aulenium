@@ -4,9 +4,9 @@ using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
+namespace Infrastructure.Render.DirectX11.Data.Textures.Processors
 {
-    internal static class D3D11Texture2DArrayCreator
+    internal static class D3D11Texture2DArrayProcessor
     {
         public static ITexture Create(ID3D11Device device, in TextureDescription desc, byte[] initialPixels)
         {
@@ -81,14 +81,14 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
                 bindFlags |= BindFlags.ShaderResource;
                 miscFlags |= ResourceOptionFlags.GenerateMips;
 
-                if (!isDepth) 
+                if (!isDepth)
                     bindFlags |= BindFlags.RenderTarget;
             }
 
             var texDesc = new Texture2DDescription
             {
-                Width = (uint)desc.Width,
-                Height = (uint)desc.Height,
+                Width = (uint)desc.Size.Width,
+                Height = (uint)desc.Size.Height,
                 Format = D3D11FormatAdapter.ToDxgiFormat(desc.Format),
                 ArraySize = (uint)desc.ArraySize,
                 MipLevels = isAutoMips ? 0u : (uint)desc.MipLevels,
@@ -100,20 +100,34 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Creators
             };
 
             ID3D11Texture2D texture;
+
             if (initialPixels == null || initialPixels.Length == 0)
                 texture = device.CreateTexture2D(texDesc);
             else
             {
-                // Если необходимо инициализировать Texture2DArray стартовыми пикселями без мипов, 
-                // здесь потребуется логика нарезки initialPixels на массив SubresourceData[], по одному на каждый слой
+                uint rowPitch = D3D11FormatAdapter.CalculateRowPitch(desc.Format, desc.Size.Width);
+                uint slicePitch = rowPitch * (uint)desc.Size.Height;
 
-                uint rowPitch = D3D11FormatAdapter.CalculateRowPitch(desc.Format, desc.Width);
-                texture = device.CreateTexture2D(texDesc);
+                uint expectedSize = slicePitch * (uint)desc.ArraySize;
+                if (initialPixels.Length < expectedSize)
+                    throw new ArgumentException($"Недостаточно данных для инициализации Texture2DArray. Ожидается {expectedSize} байт, получено {initialPixels.Length}.");
 
-                if (isAutoMips)
-                    device.ImmediateContext.UpdateSubresource(initialPixels, texture, 0, rowPitch, 0);
-                else
-                    throw new NotImplementedException("Инициализация массива текстур массивом байт без генерации мипмапов пока не реализована.");
+
+                var subresources = new SubresourceData[desc.ArraySize];
+
+                unsafe
+                {
+                    fixed (byte* p = initialPixels)
+                    {
+                        for (int i = 0; i < desc.ArraySize; i++)
+                        {
+                            IntPtr dataPointer = (IntPtr)(p + i * slicePitch);
+                            subresources[i] = new SubresourceData(dataPointer, rowPitch, slicePitch);
+                        }
+                    }
+                }
+
+                texture = device.CreateTexture2D(texDesc, subresources);
             }
 
             return (texDesc, texture, isAutoMips, isDepth);
