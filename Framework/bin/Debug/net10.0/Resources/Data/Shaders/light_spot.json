@@ -1,4 +1,0 @@
-﻿{
-    "ShaderKey": "light_spot.hlsl",
-    "EntryPoints": { "Pixel" : "PS_Main", "Vertex" : "VS_Main" }
-}
