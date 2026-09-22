@@ -1,0 +1,274 @@
+﻿using Core.Render.Textures;
+using Core.Resource.Textures;
+using Core.Resource.Loaders;
+using Core.Math.Color;
+using Platform.Render.DirectX11.Buffers;
+using Platform.Render.DirectX11.Materials;
+using Platform.Render.DirectX11.Meshes;
+using Platform.Render.DirectX11.Shaders;
+using Platform.Render.DirectX11.States.RenderStates;
+using Platform.Render.DirectX11.States.SamplerStates;
+using Platform.Render.DirectX11.Textures;
+using System.Diagnostics;
+using Vortice.Direct3D;
+using Vortice.Direct3D11;
+using Vortice.DXGI;
+
+namespace Platform.Render.DirectX11
+{
+    public class D3D11Device : IDisposable
+    {
+        private const FeatureLevel D3D11FeatureLevel = FeatureLevel.Level_11_0;
+
+        private readonly IDXGISwapChain1 swapChain;
+
+        private ID3D11Device device;
+        private ID3D11DeviceContext deviceContext;
+        private D3D11Texture mainTarget;
+        private D3D11Texture depthTarget;
+        private int width, height;
+
+        private readonly D3D11TextureFactory textureFactory;
+        private readonly D3D11BufferFactory bufferFactory;
+        private readonly D3D11MaterialFactory materialFactory;
+        private readonly D3D11ShaderProgramFactory shaderFactory;
+        private readonly D3D11MeshFactory meshFactory;
+        private readonly D3D11SamplerStateFactory samplerFactory;
+        private readonly D3D11RenderStateFactory stateFactory;
+        private readonly D3D11ShaderCompiler compiler;
+
+        public D3D11TextureFactory TextureFactory => textureFactory;
+        public D3D11BufferFactory BufferFactory => bufferFactory;
+        public D3D11MaterialFactory MaterialFactory => materialFactory;
+        public D3D11ShaderProgramFactory ShaderFactory => shaderFactory;
+        public D3D11MeshFactory MeshFactory => meshFactory;
+        public D3D11SamplerStateFactory SamplerFactory => samplerFactory;
+        public D3D11RenderStateFactory StateFactory => stateFactory;
+
+        public D3D11Texture MainTarget => mainTarget;
+        public D3D11Texture DepthTarget => depthTarget;
+        public IDXGISwapChain1 SwapChain => swapChain;
+        public ID3D11DeviceContext Context => deviceContext;
+        public ID3D11Device Device => device;
+
+        public D3D11Device(IntPtr windowHandle, int width, int height, ITextLoader textLoader)
+        {
+            this.width = width;
+            this.height = height;
+
+            var adapter = SelectBestAdapter() ?? throw new InvalidOperationException("Не найдено подходящих графических адаптеров");
+            CreateDevice(adapter);
+
+            Debug.WriteLine("Выбрано графическое устройство: ");
+            LogDeviceInfo(adapter);
+
+            textureFactory = new D3D11TextureFactory(device);
+            bufferFactory = new D3D11BufferFactory(device, deviceContext);
+            compiler = new D3D11ShaderCompiler(textLoader);
+            shaderFactory = new D3D11ShaderProgramFactory(device, BufferFactory, compiler);
+            materialFactory = new D3D11MaterialFactory();
+            meshFactory = new D3D11MeshFactory();
+            stateFactory = new D3D11RenderStateFactory(device);
+            samplerFactory = new D3D11SamplerStateFactory(device);
+
+            swapChain = CreateSwapChain(windowHandle, width, height);
+            CreateSystemTargets(width, height);
+        }
+
+        public void Present(uint vSync)
+        {
+            swapChain.Present(vSync, PresentFlags.None);
+        }
+
+        public void Resize(int width, int height)
+        {
+            if (width == this.width && height == this.height)
+                return;
+
+            this.width = width;
+            this.height = height;
+
+            DisposeSystemTargets();
+            swapChain.ResizeBuffers(2, (uint)width, (uint)height, Format.R8G8B8A8_UNorm, SwapChainFlags.None);
+            CreateSystemTargets(width, height);
+        }
+
+        public void Dispose()
+        {
+            DisposeSystemTargets();
+            swapChain?.Dispose();
+            Context?.Dispose();
+            Device?.Dispose();
+        }
+
+        private void CreateSystemTargets(int width, int height)
+        {
+            DisposeSystemTargets();
+
+            using var backBuffer = swapChain.GetBuffer<ID3D11Texture2D>(0);
+            var rtv = device.CreateRenderTargetView(backBuffer);
+
+            var sizeDescription = TextureSize.Absolute(width, height);
+
+            var mainDesc = new TextureDescription(
+                sizeDescription, 1, 1,
+                TextureClear.ColorTarget(ColorHDR.Black), 
+                TextureFormat.Rgba32, TextureDimension.Texture2D, 
+                TextureBindFlags.RenderTarget | TextureBindFlags.ShaderResource, 1);
+
+            mainTarget = new D3D11Texture(mainDesc, backBuffer, rtvs: [rtv]);
+
+            var depthDesc = new TextureDescription(
+               sizeDescription, 1, 1,
+                TextureClear.DepthTarget(1.0f),
+                TextureFormat.Depth24Stencil8, TextureDimension.Texture2D,
+                TextureBindFlags.DepthStencil | TextureBindFlags.ShaderResource, 1);
+
+            depthTarget = (D3D11Texture)textureFactory.CreateTexture(depthDesc);
+        }
+
+        private void DisposeSystemTargets()
+        {
+            mainTarget?.Dispose();
+            depthTarget?.Dispose();
+        }
+
+        private void CreateDevice(IDXGIAdapter1 adapter)
+        {
+            CreateDX11Device(adapter, [D3D11FeatureLevel], out device, out _, out deviceContext);
+
+            if (Device == null || Context == null)
+                throw new InvalidOperationException("D3D11 устройство не создано");
+        }
+
+        private IDXGISwapChain1 CreateSwapChain(IntPtr windowHandle, int width, int height)
+        {
+            var desc = new SwapChainDescription1
+            {
+                Width = (uint)width,
+                Height = (uint)height,
+                Format = Format.R8G8B8A8_UNorm,
+                SampleDescription = new SampleDescription(1, 0),
+                BufferCount = 2,
+                SwapEffect = SwapEffect.Discard,
+                BufferUsage = Usage.RenderTargetOutput
+            };
+
+            using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory2>();
+
+            return factory.CreateSwapChainForHwnd(Device, windowHandle, desc);
+        }
+
+        private static IDXGIAdapter1 SelectBestAdapter()
+        {
+            using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
+            var adapters = new List<(IDXGIAdapter1 Adapter, AdapterDescription1 Desc, int Score)>();
+            Debug.WriteLine("Обнаруженные устройства: ");
+
+            for (uint i = 0; ; i++)
+            {
+                var hr = factory.EnumAdapters1(i, out var adapter);
+                if (hr.Failure || adapter == null)
+                    break;
+
+                var desc = adapter.Description1;
+
+                bool isValidAdapter = (desc.Flags & AdapterFlags.Software) == 0 || (desc.Flags & AdapterFlags.Remote) == 0;
+                if (!isValidAdapter)
+                {
+                    adapter.Dispose();
+                    continue;
+                }
+
+                var result = CreateDX11Device(adapter, [D3D11FeatureLevel], out var testDevice, out var featureLevel, out var deviceContext);
+
+                if (!result.Success)
+                {
+                    adapter.Dispose();
+                    continue;
+                }
+                testDevice.Dispose();
+
+                int score = 0;
+                bool isDiscrete = desc.DedicatedVideoMemory.Value > 0 && desc.DedicatedSystemMemory.Value == 0;
+                
+                if (isDiscrete) 
+                    score += 10000;
+
+                if (desc.VendorId == 0x10DE) 
+                    score += 5000;
+
+                if (desc.VendorId == 0x1002) 
+                    score += 4000;
+
+                if (desc.VendorId == 0x8086) 
+                    score += 3000;
+
+                score += (int)desc.DedicatedVideoMemory.Value / (1024 * 1024);
+
+                Debug.WriteLine($"[{i}]");
+                LogDeviceInfo(adapter);
+
+                adapters.Add((adapter, desc, score));
+            }
+
+            if (adapters.Count == 0) 
+                return null;
+
+            adapters.Sort((a, b) => b.Score.CompareTo(a.Score));
+            var (Adapter, Desc, Score) = adapters[0];
+
+            for (int i = 1; i < adapters.Count; i++)
+                adapters[i].Adapter.Dispose();
+
+            return Adapter;
+        }
+
+        private static SharpGen.Runtime.Result CreateDX11Device(
+            IDXGIAdapter1 adapter, 
+            FeatureLevel[] featureLevels, 
+            out ID3D11Device device, 
+            out FeatureLevel featureLevel, 
+            out ID3D11DeviceContext deviceContext)
+        {
+            return D3D11.D3D11CreateDevice(
+                adapter, DriverType.Unknown,
+                DeviceCreationFlags.None,
+                featureLevels,
+                out device, out featureLevel, out deviceContext);
+        }
+
+        private static void LogDeviceInfo(IDXGIAdapter1 adapter)
+        {
+            try
+            {
+                var desc = adapter.Description1;
+                var vendorName = GetVendorName(desc.VendorId);
+                var vramMb = (int)(desc.DedicatedVideoMemory.Value / (1024 * 1024));
+                var vramGb = vramMb / 1024.0;
+                var adapterType = desc.DedicatedVideoMemory > 0 && desc.DedicatedSystemMemory == 0 ? "Discrete" : "Integrated";
+
+                Debug.WriteLine(
+                    $"GPU: {desc.Description}, Vendor: {vendorName} (0x{desc.VendorId:X4}), " +
+                    $"Type: {adapterType}, VRAM: {vramGb:F2} GB ({vramMb} MB), " +
+                    $"DeviceId: 0x{desc.DeviceId:X4}");
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        private static string GetVendorName(uint vendorId)
+        {
+            return vendorId switch
+            {
+                0x10DE => "NVIDIA",
+                0x1002 => "AMD",
+                0x8086 => "Intel",
+                0x1414 => "Microsoft",
+                _ => $"Unknown (0x{vendorId:X4})"
+            };
+        }
+    }
+}

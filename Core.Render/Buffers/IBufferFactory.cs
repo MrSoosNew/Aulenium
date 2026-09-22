@@ -1,0 +1,13 @@
+﻿using Core.Resource.Geometries;
+
+namespace Core.Render.Buffers
+{
+    public interface IBufferFactory
+    {
+        public IBuffer CreateVertexBuffer(Vertex[] vertices);
+        public IBuffer CreateIndexBuffer(int[] indices);
+        public IBuffer CreateConstantBuffer(int sizeInBytes);
+        public IBuffer CreateFullscreenTriangleBuffer();
+        public IBuffer Update(IBuffer buffer, byte[] data);
+    }
+}

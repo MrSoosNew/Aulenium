@@ -1,9 +1,27 @@
 <Solution>
-  <Project Path="App/App.csproj" Id="60f0efc8-4a15-4d15-bd8f-79079ba0d599" />
-  <Project Path="Content/Content.csproj" Id="f2b1f92c-a7d1-483b-895c-0d118b5fea0b" />
-  <Project Path="Core/Core.csproj" />
-  <Project Path="Engine/Engine.csproj" Id="7816768b-c4f0-4423-b358-6b38bba5eca8" />
-  <Project Path="Framework/Framework.csproj" Id="2cdb8ad3-a7bf-4db4-995e-882d5cdc0a2d" />
-  <Project Path="Infrastructure/Infrastructure.csproj" />
-  <Project Path="Math/Math.csproj" Id="0bb988d6-a475-4937-b507-17636e266203" />
+  <Folder Name="/AppLayer/">
+    <Project Path="App.TestApp/App.TestApp.csproj" />
+  </Folder>
+  <Folder Name="/CoreLayer/">
+    <Project Path="Core.Content/Core.Content.csproj" />
+    <Project Path="Core.ECS/Core.ECS.csproj" Id="314bc023-c8b6-4404-9d46-ed7850b9b833" />
+    <Project Path="Core.Host/Core.Host.csproj" Id="eb6b3b91-6423-4061-bf44-925fce4bf545" />
+    <Project Path="Core.Math/Core.Math.csproj" />
+    <Project Path="Core.Render/Core.Render.csproj" Id="bc88c71a-747c-418f-9972-df0458e5fbf8" />
+    <Project Path="Core.Resource/Core.Resource.csproj" Id="21177614-b45f-4c54-9e9a-474d25d55cd9" />
+  </Folder>
+  <Folder Name="/EngineLayer/">
+    <Project Path="Engine.ECS/Engine.ECS.csproj" Id="a09946fd-74bc-4df8-a0ee-274a258c8307" />
+    <Project Path="Engine.Render/Engine.Render.csproj" Id="cc3fe069-7fe8-42da-887e-a57a5a6fc2a4" />
+    <Project Path="Engine.Resource/Engine.Resource.csproj" Id="dc682bae-9e9d-4436-9600-5dd87a1498cf" />
+  </Folder>
+  <Folder Name="/FrameworkLayer/">
+    <Project Path="Framework.Host/Framework.Host.csproj" Id="f293ef7b-86fe-4c90-8310-d0c3b2096048" />
+  </Folder>
+  <Folder Name="/PlatformLayer/">
+    <Project Path="Platform.Render.DirectX11/Platform.Render.DirectX11.csproj" Id="b223045d-4d2d-4452-8994-2fb1896fa11c" />
+    <Project Path="Platform.Resource.ImageSharp/Platform.Resource.ImageSharp.csproj" Id="c7413043-dadc-4bf5-a8c6-196ac616d4cc" />
+    <Project Path="Platform.Resource.NewtonsoftJson/Platform.Resource.NewtonsoftJson.csproj" />
+    <Project Path="Platform.Resource.System/Platform.Resource.System.csproj" Id="5b975177-48f9-4afe-bb9c-132d365718b6" />
+  </Folder>
 </Solution>

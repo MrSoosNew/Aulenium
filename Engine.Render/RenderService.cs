@@ -1,0 +1,77 @@
+﻿using Core.ECS.Components;
+using Core.ECS.Entities;
+using Core.Render;
+using Core.Render.Frame;
+using Core.Render.Graph;
+using Core.Resource;
+using Engine.Render.Adapters;
+
+namespace Engine.Render
+{
+    public class RenderService(
+        IRender renderer,
+        IRenderGraph renderGraph,
+        IDataService renderDataService,
+        IResourceService resourceService) : IRenderService
+    {
+        private readonly List<IFrameCommandCollector> collectors = [];
+        private readonly FrameStorage frameStorage = new();
+        private readonly RenderCameraAdapter cameraAdapter = new();
+
+        public void Update(IEntityDatabase database)
+        {
+            UpdateFrameDimensions();
+            UpdateCamera(database);
+            CollectRenderCommands(database);
+        }
+
+        public void RegisterCollector(IFrameCommandCollector collector)
+        {
+            if (collector != null && !collectors.Contains(collector))
+                collectors.Add(collector);
+        }
+
+        public void Execute()
+        {
+            renderGraph.Execute(frameStorage);
+        }
+
+        private void UpdateFrameDimensions()
+        {
+            var context = renderer.FrameContext;
+
+            if (context.MainTarget == null)
+                return;
+
+            context.Width = context.MainTarget.Width;
+            context.Height = context.MainTarget.Height;
+        }
+
+        private void UpdateCamera(IEntityDatabase database)
+        {
+            var context = renderer.FrameContext;
+
+            if (context.Width == 0 || context.Height == 0)
+                return;
+
+            float aspect = (float)context.Width / context.Height;
+
+            foreach (var id in database.Query<ActiveCamera, Camera, CameraState>())
+            {
+                var camera = database.GetComponent<Camera>(id);
+                var state = database.GetComponent<CameraState>(id);
+                cameraAdapter.Update(camera, state, aspect);
+                context.ActiveCamera = cameraAdapter;
+                break;
+            }
+        }
+
+        private void CollectRenderCommands(IEntityDatabase database)
+        {
+            frameStorage.Clear();
+
+            foreach (var collector in collectors)
+                collector.Collect(database, renderDataService, resourceService, frameStorage);
+        }
+    }
+}

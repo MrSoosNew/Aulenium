@@ -1,0 +1,128 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "Engine.Render/1.0.0": {
+        "dependencies": {
+          "Core.Content": "1.0.0",
+          "Core.ECS": "1.0.0",
+          "Core.Math": "1.0.0",
+          "Core.Render": "1.0.0",
+          "Core.Resource": "1.0.0"
+        },
+        "runtime": {
+          "Engine.Render.dll": {}
+        }
+      },
+      "Core.Content/1.0.0": {
+        "dependencies": {
+          "Core.Math": "1.0.0",
+          "Core.Render": "1.0.0"
+        },
+        "runtime": {
+          "Core.Content.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Core.ECS/1.0.0": {
+        "dependencies": {
+          "Core.Math": "1.0.0"
+        },
+        "runtime": {
+          "Core.ECS.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Core.Host/1.0.0": {
+        "dependencies": {
+          "Core.Resource": "1.0.0"
+        },
+        "runtime": {
+          "Core.Host.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Core.Math/1.0.0": {
+        "runtime": {
+          "Core.Math.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Core.Render/1.0.0": {
+        "dependencies": {
+          "Core.ECS": "1.0.0",
+          "Core.Host": "1.0.0",
+          "Core.Math": "1.0.0",
+          "Core.Resource": "1.0.0"
+        },
+        "runtime": {
+          "Core.Render.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Core.Resource/1.0.0": {
+        "dependencies": {
+          "Core.ECS": "1.0.0",
+          "Core.Math": "1.0.0"
+        },
+        "runtime": {
+          "Core.Resource.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Engine.Render/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Core.Content/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Core.ECS/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Core.Host/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Core.Math/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Core.Render/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Core.Resource/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

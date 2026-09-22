@@ -1,0 +1,4 @@
+﻿{
+    "ShaderKey": "light_ambient.hlsl",
+    "EntryPoints": { "Pixel" : "PS_Main", "Vertex" : "VS_Main" }
+}

@@ -1,0 +1,208 @@
+﻿using Core.Render;
+using Core.Render.Buffers;
+using Core.Render.Shaders;
+using Core.Render.Textures;
+using Core.Render.Frame;
+using Core.Render.States.RenderStates;
+using Core.Resource.Geometries;
+using Core.Resource.Loaders;
+using Core.Math.Color;
+using Platform.Render.DirectX11.Buffers;
+using Platform.Render.DirectX11.Shaders;
+using Platform.Render.DirectX11.States.RenderStates;
+using Platform.Render.DirectX11.Textures;
+
+namespace Platform.Render.DirectX11
+{
+    public class D3D11Render : IRender
+    {
+        private D3D11Device device;
+        private D3D11RenderStateService stateService;
+        private D3D11TargetService targetService;
+        private D3D11DrawService drawService;
+        private FrameContext frameContext;
+        private D3D11FactoryContext factoryContext;
+
+        public IFactoryContext FactoryContext => factoryContext;
+        public FrameContext FrameContext => frameContext;
+
+        public void Initialize(nint windowHandle, int width, int height, ITextLoader textLoader)
+        {
+            if (windowHandle == nint.Zero)
+                throw new ArgumentException("WindowHandle не может быть Zero");
+
+            if (width <= 0 || height <= 0)
+                throw new ArgumentException("Размеры окна должны быть положительными");
+
+            device = new D3D11Device(windowHandle, width, height, textLoader);
+            factoryContext = new D3D11FactoryContext(device);
+            frameContext = new FrameContext();
+            stateService = new D3D11RenderStateService(device.Context, factoryContext);
+            targetService = new D3D11TargetService(device.Context);
+            drawService = new D3D11DrawService(device.Context, device.BufferFactory, device.SamplerFactory);
+
+            SetViewport(0, 0, width, height);
+            SetColorAndDepthTargetSlice(device.MainTarget, 0, device.DepthTarget, 0);
+
+            ClearColorTargetSlice(device.MainTarget, 0, ColorHDR.Black);
+            ClearDepthTargetSlice(device.DepthTarget, 0, 1);
+        }
+
+        public void BeginFrame() { }
+        public void EndFrame() { }
+
+        public void Present(bool vSyncEnable)
+        {
+            device.Present(vSyncEnable ? 1u : 0u);
+        }
+
+        public void SetColorAndDepthTarget(ITexture target, ITexture depthTarget)
+        {
+            SetColorAndDepthTargetSlice(target, 0, depthTarget, 0);
+        }
+
+        public void SetColorAndDepthTargetSlice(ITexture target, int colorSlice, ITexture depthTarget, int depthSlice)
+        {
+            targetService.SetColorAndDepthTargetSlice((D3D11Texture)target, colorSlice, (D3D11Texture)depthTarget, depthSlice);
+            frameContext.MainTarget = targetService.CurrentTarget;
+            frameContext.DepthTarget = depthTarget;
+        }
+
+        public void SetColorTargetOnly(ITexture target)
+        {
+            SetColorTargetSliceOnly(target, 0);
+        }
+
+        public void SetColorTargetSliceOnly(ITexture target, int slice)
+        {
+            targetService.SetColorTargetSliceOnly((D3D11Texture)target, slice);
+            frameContext.MainTarget = targetService.CurrentTarget;
+        }
+
+        public void SetDepthTargetOnly(ITexture depthTarget)
+        {
+            SetDepthTargetSliceOnly(depthTarget, 0);
+        }
+
+        public void SetDepthTargetSliceOnly(ITexture depthTarget, int slice)
+        {
+            targetService.SetDepthTargetSliceOnly((D3D11Texture)depthTarget, slice);
+            frameContext.MainTarget = null;
+            frameContext.DepthTarget = depthTarget;
+        }
+
+        public void SetColorsAndDepthTargets(ITexture[] colorTargets, ITexture depthTarget)
+        {
+            targetService.SetColorsAndDepthTargets((D3D11Texture[])colorTargets, (D3D11Texture)depthTarget);
+            frameContext.MainTarget = targetService.CurrentTarget;
+            frameContext.DepthTarget = depthTarget;
+        }
+
+        public void ClearColorTarget(ITexture target, ColorHDR color)
+        {
+            targetService.ClearRenderTarget((D3D11Texture)target, color);
+        }
+
+        public void ClearColorTargetSlice(ITexture target, int slice, ColorHDR color)
+        {
+            targetService.ClearRenderTargetSlice((D3D11Texture)target, slice, color);
+        }
+
+        public void ClearColorTargets(ITexture[] targets, ColorHDR color)
+        {
+            targetService.ClearRenderTargets((D3D11Texture[])targets, color);
+        }
+
+        public void ClearDepthTarget(ITexture depthTarget, float depth = 1.0f)
+        {
+            targetService.ClearDepthTarget((D3D11Texture)depthTarget, depth);
+        }
+
+        public void ClearDepthTargetSlice(ITexture depthTarget, int slice, float depth = 1.0f)
+        {
+            targetService.ClearDepthTargetSlice((D3D11Texture)depthTarget, slice, depth);
+        }
+
+        public void SetViewport(int x, int y, int width, int height)
+        {
+            targetService.SetViewport(x, y, width, height);
+        }
+
+        public void SetRasterizerState(RasterizerStateDescription description)
+        {
+            stateService.SetRasterizerState(description);
+        }
+
+        public void SetDepthStencilState(DepthStencilStateDescription description)
+        {
+            stateService.SetDepthStencilState(description);
+        }
+
+        public void SetBlendState(BlendStateDescription description)
+        {
+            stateService.SetBlendState(description);
+        }
+
+        public void ResetRasterizerState()
+        {
+            stateService.ResetRasterizerState();
+        }
+
+        public void ResetDepthStencilState()
+        {
+            stateService.ResetDepthStencilState();
+        }
+
+        public void ResetBlendState()
+        {
+            stateService.ResetBlendState();
+        }
+
+        public void ResetRenderStates()
+        {
+            ResetRasterizerState();
+            ResetDepthStencilState();
+            ResetBlendState();
+        }
+
+        public void Draw(IBuffer vertexBuffer, IShaderProgram shader)
+        {
+            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader))
+                return;
+
+            drawService.BindVertexBuffer((D3D11Buffer)vertexBuffer);
+            device.Context.Draw((uint)vertexBuffer.Count, 0);
+        }
+
+        public void DrawIndexed(IBuffer vertexBuffer, IBuffer indexBuffer, IShaderProgram shader, RenderPrimitiveTopology topology)
+        {
+            if (!drawService.PrepareDraw((D3D11Buffer)vertexBuffer, (D3D11ShaderProgram)shader))
+                return;
+
+            drawService.BindVertexBuffer((D3D11Buffer)vertexBuffer);
+            drawService.BindIndexBuffer((D3D11Buffer)indexBuffer);
+            drawService.BindTopology(topology);
+
+            device.Context.DrawIndexed((uint)indexBuffer.Count, 0, 0);
+        }
+
+        public void Resize(int width, int height)
+        {
+            targetService.ResetTracking();
+            drawService.ResetTracking();
+            device.Resize(width, height);
+
+            SetViewport(0, 0, width, height);
+            SetColorAndDepthTargetSlice(device.MainTarget, 0, device.DepthTarget, 0);
+        }
+
+        public void Dispose()
+        {
+            stateService?.Dispose();
+            targetService?.ResetTracking();
+            drawService?.Dispose();
+
+            device?.Dispose();
+        }
+    }
+}

@@ -1,0 +1,16 @@
+E:\Backrooms\Aulenium\Engine\Core.ECS\bin\Debug\net10.0\Core.ECS.deps.json
+E:\Backrooms\Aulenium\Engine\Core.ECS\bin\Debug\net10.0\Core.ECS.dll
+E:\Backrooms\Aulenium\Engine\Core.ECS\bin\Debug\net10.0\Core.ECS.pdb
+E:\Backrooms\Aulenium\Engine\Core.ECS\bin\Debug\net10.0\Core.Math.dll
+E:\Backrooms\Aulenium\Engine\Core.ECS\bin\Debug\net10.0\Core.Math.pdb
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.csproj.AssemblyReference.cache
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.GeneratedMSBuildEditorConfig.editorconfig
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.AssemblyInfoInputs.cache
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.AssemblyInfo.cs
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.csproj.CoreCompileInputs.cache
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.sourcelink.json
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.csproj.Up2Date
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.dll
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\refint\Core.ECS.dll
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\Core.ECS.pdb
+E:\Backrooms\Aulenium\Engine\Core.ECS\obj\Debug\net10.0\ref\Core.ECS.dll

@@ -1,0 +1,13 @@
+E:\Backrooms\Aulenium\Engine\Core.Math\bin\Debug\net10.0\Core.Math.deps.json
+E:\Backrooms\Aulenium\Engine\Core.Math\bin\Debug\net10.0\Core.Math.dll
+E:\Backrooms\Aulenium\Engine\Core.Math\bin\Debug\net10.0\Core.Math.pdb
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.GeneratedMSBuildEditorConfig.editorconfig
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.AssemblyInfoInputs.cache
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.AssemblyInfo.cs
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.csproj.CoreCompileInputs.cache
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.sourcelink.json
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.dll
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\refint\Core.Math.dll
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.pdb
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\ref\Core.Math.dll
+E:\Backrooms\Aulenium\Engine\Core.Math\obj\Debug\net10.0\Core.Math.csproj.Up2Date

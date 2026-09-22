@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core.ECS\Core.ECS.csproj" />
+    <ProjectReference Include="..\Core.Host\Core.Host.csproj" />
+    <ProjectReference Include="..\Core.Render\Core.Render.csproj" />
+    <ProjectReference Include="..\Core.Resource\Core.Resource.csproj" />
+    <ProjectReference Include="..\Engine.ECS\Engine.ECS.csproj" />
+    <ProjectReference Include="..\Engine.Render\Engine.Render.csproj" />
+    <ProjectReference Include="..\Engine.Resource\Engine.Resource.csproj" />
+    <ProjectReference Include="..\Platform.Render.DirectX11\Platform.Render.DirectX11.csproj" />
+    <ProjectReference Include="..\Platform.Resource.ImageSharp\Platform.Resource.ImageSharp.csproj" />
+    <ProjectReference Include="..\Platform.Resource.System\Platform.Resource.System.csproj" />
+    <ProjectReference Include="..\Platform.Resource.NewtonsoftJson\Platform.Resource.NewtonsoftJson.csproj" />
+  </ItemGroup>
+
+</Project>
