@@ -1,4 +1,0 @@
-﻿{
-    "ShaderKey": "shadow.hlsl",
-    "EntryPoints": { "Vertex" : "VS_Main" }
-}

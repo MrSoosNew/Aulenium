@@ -1,4 +1,0 @@
-﻿{
-    "ShaderKey": "background_panorama.hlsl",
-    "EntryPoints": { "Pixel" : "PS_Main", "Vertex" : "VS_Main" }
-}
