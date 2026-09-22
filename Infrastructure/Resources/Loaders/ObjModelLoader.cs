@@ -58,10 +58,18 @@ namespace Infrastructure.Resources.Loaders
 
             switch (parts[0])
             {
-                case VertexPrefix: ParsePosition(parts, positions); break;
-                case TexCoordPrefix: ParseTexCoord(parts, texCoords); break;
-                case NormalPrefix: ParseNormal(parts, normals); break;
-                case FacePrefix: ParseFace(parts, positions, normals, texCoords, vertices, indices, vertexMap); break;
+                case VertexPrefix: 
+                    ParsePosition(parts, positions); 
+                    break;
+                case TexCoordPrefix: 
+                    ParseTexCoord(parts, texCoords); 
+                    break;
+                case NormalPrefix: 
+                    ParseNormal(parts, normals); 
+                    break;
+                case FacePrefix: 
+                    ParseFace(parts, positions, normals, texCoords, vertices, indices, vertexMap); 
+                    break;
             }
         }
 
@@ -192,9 +200,7 @@ namespace Infrastructure.Resources.Loaders
 
             var bounds = Bound.Empty;
             foreach (var vertex in vertices)
-            {
                 bounds = bounds.EncapsulatePoint(vertex.Position);
-            }
 
             return bounds;
         }

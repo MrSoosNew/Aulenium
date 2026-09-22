@@ -13,4 +13,10 @@
         public void UnloadResource(string key);
         public bool HasResource(string key);
     }
+
+    public interface ISaveableResourceProvider<T> : IResourceProvider<T> where T : class, IResource
+    {
+        void SaveResource(string key, T resource);
+        bool TrySaveResource(string key, T resource);
+    }
 }

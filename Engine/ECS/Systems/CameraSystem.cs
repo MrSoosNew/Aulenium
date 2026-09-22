@@ -1,4 +1,4 @@
-﻿using Content.ECS.Components;
+﻿using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.ECS.Systems;
 using Math.Matrix;
@@ -13,8 +13,18 @@ namespace Engine.ECS.Systems
 
         public void Update(IEntityDatabase database, float deltaTime)
         {
-            foreach (var id in database.Query<Transform, Camera, CameraState>())
+            foreach (var id in database.Query<Transform, Camera>())
             {
+                if (!database.HasComponent<CameraState>(id))
+                {
+                    ref var initialTransform = ref database.GetComponent<Transform>(id);
+                    database.AddComponent(id, new CameraState(
+                        initialTransform.Position,
+                        Matrix4x4.Identity,
+                        Matrix4x4.Identity,
+                        Matrix4x4.Identity));
+                }
+
                 ref var state = ref database.GetComponent<CameraState>(id);
                 ref var transform = ref database.GetComponent<Transform>(id);
                 ref var camera = ref database.GetComponent<Camera>(id);

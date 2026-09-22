@@ -34,8 +34,8 @@
 
     public class ShaderProgram(string key, ShaderData data, ShaderMetaData metaData) : IResource
     {
-        public string Key { get; set; } = key;
-        public ShaderData Data { get; set; } = data;
-        public ShaderMetaData MetaData { get; set; } = metaData;
+        public string Key => key;
+        public ShaderData Data => data;
+        public ShaderMetaData MetaData => metaData;
     }
 }

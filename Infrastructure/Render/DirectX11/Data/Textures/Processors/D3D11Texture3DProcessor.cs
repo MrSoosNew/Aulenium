@@ -21,7 +21,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures.Processors
                 miscFlags |= ResourceOptionFlags.GenerateMips;
             }
 
-            int depth = (int)MathUtils.Max(1, desc.Depth);
+            int depth = MathUtils.Max(1, desc.Depth);
             var texDesc = new Texture3DDescription
             {
                 Width = (uint)desc.Size.Width,

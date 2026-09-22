@@ -1,5 +1,4 @@
 ﻿using Core.Resources.Loaders;
-using Engine.Events;
 using Newtonsoft.Json;
 
 namespace Infrastructure.Resources.Loaders
@@ -12,7 +11,8 @@ namespace Infrastructure.Resources.Loaders
         {
             settings = new JsonSerializerSettings
             {
-                NullValueHandling = NullValueHandling.Ignore
+                NullValueHandling = NullValueHandling.Ignore,
+                Formatting = Formatting.Indented
             };
         }
 
@@ -21,6 +21,28 @@ namespace Infrastructure.Resources.Loaders
             var json = File.ReadAllText(path);
 
             return JsonConvert.DeserializeObject<T>(json, settings);
+        }
+
+        public void SaveText<T>(string path, T data)
+        {
+            var json = JsonConvert.SerializeObject(data, settings);
+
+            File.WriteAllText(path, json);
+        }
+
+        public string Serialize(object data)
+        {
+            return JsonConvert.SerializeObject(data, settings);
+        }
+
+        public T Deserialize<T>(string json)
+        {
+            return JsonConvert.DeserializeObject<T>(json, settings);
+        }
+
+        public object Deserialize(string json, Type type)
+        {
+            return JsonConvert.DeserializeObject(json, type, settings);
         }
     }
 }

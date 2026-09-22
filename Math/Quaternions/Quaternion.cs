@@ -58,7 +58,7 @@ namespace Math.Quaternions
             float pitch;
 
             if (MathUtils.Abs(sinp) >= 1f)
-                pitch = MathUtils.CopySign(MathUtils.PI * 0.5f, sinp);
+                pitch = MathUtils.CopySign(MathUtils.PIOver2, sinp);
             else
                 pitch = MathUtils.Asin(sinp);
 
@@ -143,13 +143,20 @@ namespace Math.Quaternions
         {
             direction = direction.Normalized();
 
-            var right = Vector3.Cross(up, direction).Normalized();
+            var right = Vector3.Cross(up, direction);
+            if (right.LengthSquared() < MathUtils.Epsilon)
+            {
+                up = MathUtils.Abs(direction.Y) > 0.9f ? Vector3.UnitZ : Vector3.UnitY;
+                right = Vector3.Cross(up, direction);
+            }
+
+            right = right.Normalized();
             up = Vector3.Cross(direction, right);
 
             var rotationMatrix = new Matrix4x4(
-                right.X, right.Y, right.Z, 0,
-                up.X, up.Y, up.Z, 0,
-                direction.X, direction.Y, direction.Z, 0,
+                right.X, up.X, direction.X, 0,
+                right.Y, up.Y, direction.Y, 0,
+                right.Z, up.Z, direction.Z, 0,
                 0, 0, 0, 1
             );
 

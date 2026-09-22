@@ -1,7 +1,6 @@
 ﻿using Core.Resources;
 using Core.Resources.Data.Textures;
 using Core.Resources.Loaders;
-using Engine.Events;
 
 namespace Engine.Resources.Providers
 {
@@ -15,10 +14,7 @@ namespace Engine.Resources.Providers
                 return null;
 
             if (cache.TryGetValue(key, out var cached))
-            {
-                SystemEventService.Instance.Message($"Ресурс '{key}' загружен из кэша", EventCategory.Resources, "TextureProvider.LoadResource");
                 return cached;
-            }
 
             var jsonPath = Path.Combine(basePath, key);
             var metaData = jsonLoader.LoadText<TextureMetaData>(jsonPath);
@@ -30,7 +26,6 @@ namespace Engine.Resources.Providers
 
             cache[key] = texture;
 
-            SystemEventService.Instance.Message($"Ресурс '{key}' загружен с диска", EventCategory.Resources, "TextureProvider.LoadResource");
             return texture;
         }
 

@@ -1,5 +1,7 @@
-using App.Engine.Inputs;
-using Engine.Events;
+using App.Adapters;
+using App.Engine.Errors;
+using System.Diagnostics;
+
 using Timer = System.Windows.Forms.Timer;
 
 namespace App
@@ -14,45 +16,19 @@ namespace App
     {
         private Game game;
         private Timer statsTimer;
-        private bool initialized;
-
+        private bool isGameInitialized;
         private Error errorWindow;
-        private bool isErrorShowing = false;
+        private bool isErrorShowing;
 
         private AppMode currentMode = AppMode.Editor;
 
         public Window()
         {
             InitializeComponent();
+
+            CrashHandler.RegisterDisplayAction(DisplayError);
+
             Initialize();
-        }
-
-        private void Initialize()
-        {
-            try
-            {
-                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true);
-
-                BackColor = Color.Black;
-                Text = "Aulenium Engine V1.1";
-                Width = 1280;
-                Height = 720;
-                StartPosition = FormStartPosition.CenterScreen;
-
-                KeyPreview = true;
-
-                richTextBox_log.Clear();
-                richTextBox_stats.Clear();
-
-                statsTimer = new Timer { Interval = 250 };
-                statsTimer.Tick += (s, e) => UpdateStats();
-
-                SystemEventService.Instance.OnEvent += OnSystemEventServiceEvent;
-            }
-            catch (Exception ex)
-            {
-                HandleFatalException("Window.Initialize", ex);
-            }
         }
 
         protected override void OnLoad(EventArgs e)
@@ -61,13 +37,13 @@ namespace App
 
             try
             {
-                if (!initialized)
+                if (!isGameInitialized)
                 {
                     game = new Game(Handle, ClientSize.Width, ClientSize.Height);
                     game.Initialize();
                     game.Start();
 
-                    initialized = true;
+                    isGameInitialized = true;
                     statsTimer.Start();
 
                     SetMode(AppMode.Editor);
@@ -75,89 +51,15 @@ namespace App
             }
             catch (Exception ex)
             {
-                HandleFatalException("Window.OnLoad", ex);
-            }
-        }
-
-        private void OnSystemEventServiceEvent(SystemEvent systemEvent)
-        {
-            if (IsDisposed || !IsHandleCreated) return;
-
-            if (InvokeRequired)
-                BeginInvoke(new Action(() => ProcessSystemEventUI(systemEvent)));
-            else
-                ProcessSystemEventUI(systemEvent);
-        }
-
-        private void ProcessSystemEventUI(SystemEvent systemEvent)
-        {
-            AppendLog(systemEvent);
-
-            if (systemEvent.Severity == EventSeverity.Critical && !isErrorShowing)
-            {
-                isErrorShowing = true;
-
-                try { game?.Stop(); } catch { }
-
-                ShowErrorWindowSafe();
-            }
-        }
-
-        private void ShowErrorWindowSafe()
-        {
-            if (errorWindow == null || errorWindow.IsDisposed)
-                errorWindow = new Error();
-
-            SystemEventService.Instance.ProcessQueue();
-            var criticalEvents = SystemEventService.Instance.GetEventsBySeverity(EventSeverity.Critical);
-
-            foreach (var criticalEvent in criticalEvents)
-                errorWindow.AddErrorData(criticalEvent);
-
-            errorWindow.FormClosed -= ErrorWindow_FormClosed;
-            errorWindow.FormClosed += ErrorWindow_FormClosed;
-
-            errorWindow.Show(this);
-            errorWindow.BringToFront();
-            errorWindow.Activate();
-        }
-
-        private static void HandleFatalException(string source, Exception ex)
-        {
-            string detailedMessage = $"[CRASH in {source}]\n{ex.GetType().Name}: {ex.Message}\n\nStack Trace:\n{ex.StackTrace}";
-
-            if (ex.InnerException != null)
-                detailedMessage += $"\n\nInner Exception:\n{ex.InnerException.Message}";
-
-            SystemEventService.Instance.Critical(detailedMessage, EventCategory.General, source);
-        }
-
-
-        private void SetMode(AppMode mode)
-        {
-            if (currentMode == mode) return;
-            currentMode = mode;
-
-            if (currentMode == AppMode.Gameplay)
-            {
-                Cursor.Hide();
-                int centerX = ClientSize.Width / 2;
-                int centerY = ClientSize.Height / 2;
-                Cursor.Position = PointToScreen(new Point(centerX, centerY));
-
-                SystemEventService.Instance.Message("Режим: Gameplay (курсор заблокирован)", EventCategory.Input, "Window.SetMode");
-            }
-            else
-            {
-                Cursor.Show();
-                SystemEventService.Instance.Message("Режим: Editor (курсор свободен)", EventCategory.Input, "Window.SetMode");
+                CrashHandler.Report("Window.OnLoad", ex);
             }
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
-            if (game == null) return;
+            if (game == null) 
+                return;
 
             if (e.KeyCode == Keys.Escape)
             {
@@ -166,9 +68,10 @@ namespace App
                 return;
             }
 
-            if (currentMode == AppMode.Editor) return;
+            if (currentMode == AppMode.Editor) 
+                return;
 
-            var engineKey = MapKey(e.KeyCode);
+            var engineKey = FormKeysAdapter.MapKey(e.KeyCode);
             if (engineKey.HasValue)
             {
                 game.HandleKeyDown(engineKey.Value);
@@ -179,9 +82,10 @@ namespace App
         protected override void OnKeyUp(KeyEventArgs e)
         {
             base.OnKeyUp(e);
-            if (game == null || currentMode == AppMode.Editor) return;
+            if (game == null || currentMode == AppMode.Editor) 
+                return;
 
-            var engineKey = MapKey(e.KeyCode);
+            var engineKey = FormKeysAdapter.MapKey(e.KeyCode);
             if (engineKey.HasValue)
             {
                 game.HandleKeyUp(engineKey.Value);
@@ -192,12 +96,14 @@ namespace App
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (game == null || currentMode != AppMode.Gameplay) return;
+            if (game == null || currentMode != AppMode.Gameplay) 
+                return;
 
             int centerX = ClientSize.Width / 2;
             int centerY = ClientSize.Height / 2;
 
-            if (e.X == centerX && e.Y == centerY) return;
+            if (e.X == centerX && e.Y == centerY) 
+                return;
 
             int dx = e.X - centerX;
             int dy = e.Y - centerY;
@@ -212,18 +118,20 @@ namespace App
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            if (game == null || currentMode != AppMode.Gameplay) return;
+            if (game == null || currentMode != AppMode.Gameplay) 
+                return;
 
-            var delta = e.Delta / 120f;
+            var delta = e.Delta;
             game.HandleMouseScroll(delta);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (game == null || currentMode != AppMode.Gameplay) return;
+            if (game == null || currentMode != AppMode.Gameplay) 
+                return;
 
-            var engineKey = MapMouseButton(e.Button);
+            var engineKey = FormKeysAdapter.MapMouseButton(e.Button);
             if (engineKey.HasValue)
                 game.HandleKeyDown(engineKey.Value);
         }
@@ -231,9 +139,10 @@ namespace App
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (game == null || currentMode != AppMode.Gameplay) return;
+            if (game == null || currentMode != AppMode.Gameplay) 
+                return;
 
-            var engineKey = MapMouseButton(e.Button);
+            var engineKey = FormKeysAdapter.MapMouseButton(e.Button);
             if (engineKey.HasValue)
                 game.HandleKeyUp(engineKey.Value);
         }
@@ -254,7 +163,7 @@ namespace App
             }
             catch (Exception ex)
             {
-                HandleFatalException("Window.OnResize", ex);
+                CrashHandler.Report("Window.OnResize", ex);
             }
         }
 
@@ -265,8 +174,6 @@ namespace App
                 statsTimer?.Stop();
                 statsTimer?.Dispose();
 
-                SystemEventService.Instance.OnEvent -= OnSystemEventServiceEvent;
-
                 game?.Stop();
                 game?.Dispose();
 
@@ -274,90 +181,109 @@ namespace App
             }
             catch (Exception ex)
             {
-                HandleFatalException("Window.OnFormClosing", ex);
+                Debug.WriteLine($"Ошибка при закрытии: {ex.Message}");
             }
 
             base.OnFormClosing(e);
         }
 
-        private static EngineKey? MapKey(Keys key)
+        private void Initialize()
         {
-            return key switch
+            try
             {
-                Keys.W => EngineKey.W,
-                Keys.S => EngineKey.S,
-                Keys.A => EngineKey.A,
-                Keys.D => EngineKey.D,
-                Keys.Space => EngineKey.Space,
-                Keys.ControlKey => EngineKey.LeftControl,
-                Keys.ShiftKey => EngineKey.LeftShift,
-                Keys.E => EngineKey.E,
-                _ => null
-            };
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true);
+
+                BackColor = Color.Black;
+                Text = "Aulenium Engine V1.1";
+                Width = 1280;
+                Height = 720;
+                StartPosition = FormStartPosition.CenterScreen;
+                KeyPreview = true;
+
+                richTextBox_stats.Clear();
+
+                statsTimer = new Timer { Interval = 250 };
+                statsTimer.Tick += (s, e) => UpdateStats();
+            }
+            catch (Exception ex)
+            {
+                CrashHandler.Report("Window.Initialize", ex);
+            }
         }
 
-        private static EngineKey? MapMouseButton(MouseButtons button)
+        private void OnGameError(Exception ex)
         {
-            return button switch
+            if (InvokeRequired)
+                Invoke(new Action(() => CrashHandler.Report("GameLoop", ex)));
+            else
+                CrashHandler.Report("GameLoop", ex);
+        }
+
+        private void DisplayError(string source, Exception ex)
+        {
+            if (isErrorShowing)
+                return;
+
+            isErrorShowing = true;
+
+            string detailedMessage = $"CRASH in {source}\n{ex.GetType().Name}: {ex.Message}\n\nStack Trace:\n{ex.StackTrace}";
+
+            if (ex.InnerException != null)
+                detailedMessage += $"\n\nInner Exception:\n{ex.InnerException.Message}";
+
+            errorWindow ??= new Error();
+            errorWindow.SetErrorData(detailedMessage);
+            errorWindow.ShowDialog(this);
+        }
+
+        private void SetMode(AppMode mode)
+        {
+            if (currentMode == mode)
+                return;
+
+            currentMode = mode;
+
+            if (currentMode == AppMode.Gameplay)
             {
-                MouseButtons.Left => EngineKey.LMB,
-                MouseButtons.Right => EngineKey.RMB,
-                MouseButtons.Middle => EngineKey.CMB,
-                _ => null
-            };
+                Cursor.Hide();
+                int centerX = ClientSize.Width / 2;
+                int centerY = ClientSize.Height / 2;
+                Cursor.Position = PointToScreen(new Point(centerX, centerY));
+            }
+            else
+                Cursor.Show();
         }
 
         private void UpdateStats()
         {
-            if (game == null || game.Statistics == null) return;
+            if (game == null) return;
+
             var stats = game.Statistics.GetStatistics();
 
-            richTextBox_stats.Text = $"FPS: {stats.FPS:F1} | Frame: {stats.FrameTimeMs:F2}ms \n" +
-                                     $"Avg: {stats.AverageFrameTimeMs:F2}ms \n" +
-                                     $"Min: {stats.MinFrameTimeMs:F2}ms | Max: {stats.MaxFrameTimeMs:F2}ms";
-        }
+            string statsText =
+                 "----[Global]----\n" +
+                $"Frames: {stats.TotalFrames}\n" +
+                $"Time: {stats.TotalTimeSec:F1}с\n" +
+                $"FPS: {stats.GlobalFps:F1}\n" +
+                 "----[Frame]-----\n" +
+                $"FMin: {stats.FrameTimeMinMs:F2}ms\n" +
+                $"FMax: {stats.FrameTimeMaxMs:F2}ms\n" +
+                $"FAvg: {stats.FrameTimeAvgMs:F2}ms\n" +
+                 "----[Update]----\n" +
+                $"UpdMin: {stats.UpdateTimeMinMs:F2}ms\n" +
+                $"UpdMax: {stats.UpdateTimeMaxMs:F2}ms\n" +
+                $"UpdAvg: {stats.UpdateTimeAvgMs:F2}ms\n" +
+                 "----[Render]----\n" +
+                $"RnrMin: {stats.RenderTimeMinMs:F2}ms\n" +
+                $"RnrMax: {stats.RenderTimeMaxMs:F2}ms\n" +
+                $"RnrAng: {stats.RenderTimeAvgMs:F2}ms\n" +
+                 "----[Slide]-----\n" +
+                $"SldFPS: {stats.SlidingFps:F1}\n" +
+                $"SldFMin: {stats.SlidingFrameTimeMinMs:F2}ms\n" +
+                $"SldFMax: {stats.SlidingFrameTimeMaxMs:F2}ms\n" +
+                $"SldFAng: {stats.SlidingFrameTimeAvgMs:F2}ms\n";
 
-        private void AppendLog(SystemEvent systemEvent)
-        {
-            if (richTextBox_log == null || richTextBox_log.IsDisposed) return;
-
-            Color color = SeverityColor(systemEvent.Severity);
-
-            richTextBox_log.SelectionStart = richTextBox_log.TextLength;
-            richTextBox_log.SelectionLength = 0;
-            richTextBox_log.SelectionColor = color;
-            richTextBox_log.AppendText(systemEvent.ToString() + Environment.NewLine);
-
-            if (richTextBox_log.Lines.Length > 200)
-            {
-                int linesToRemove = richTextBox_log.Lines.Length - 200;
-                richTextBox_log.Text = string.Join(Environment.NewLine, richTextBox_log.Lines.Skip(linesToRemove));
-            }
-
-            richTextBox_log.ScrollToCaret();
-        }
-
-        private static Color SeverityColor(EventSeverity severity)
-        {
-            return severity switch
-            {
-                EventSeverity.Message => Color.White,
-                EventSeverity.Warning => Color.Yellow,
-                EventSeverity.Error => Color.Red,
-                EventSeverity.Critical => Color.DarkRed,
-                _ => Color.White
-            };
-        }
-
-        private void ErrorWindow_FormClosed(object sender, FormClosedEventArgs e)
-        {
-            isErrorShowing = false;
-
-            if (!IsDisposed)
-            {
-                Activate();
-                Close();
-            }
+            richTextBox_stats.Text = statsText;
         }
     }
 }

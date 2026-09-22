@@ -48,14 +48,17 @@ namespace Math.Color
 
         public static Color32 FromColorHDR(ColorHDR color)
         {
-            byte r, g, b, a;
+            float r = color.R * 255;
+            float g = color.G * 255;
+            float b = color.B * 255;
+            float a = color.A * 255;
 
-            r = (byte)MathUtils.Clamp(color.R * 255f, 0f, 255f);
-            g = (byte)MathUtils.Clamp(color.G * 255f, 0f, 255f);
-            b = (byte)MathUtils.Clamp(color.B * 255f, 0f, 255f);
-            a = (byte)MathUtils.Clamp(color.A * 255f, 0f, 255f);
+            r = MathUtils.Clamp(r, 0, 255);
+            g = MathUtils.Clamp(g, 0, 255);
+            b = MathUtils.Clamp(b, 0, 255);
+            a = MathUtils.Clamp(a, 0, 255);
 
-            return new Color32(r, g, b, a);
+            return new Color32((byte)r, (byte)g, (byte)b, (byte)a);
         }
     }
 }

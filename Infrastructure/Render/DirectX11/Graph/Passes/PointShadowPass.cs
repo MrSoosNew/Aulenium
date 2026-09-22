@@ -68,6 +68,11 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
                 return;
 
             var renderer = context.Renderer;
+
+            var camera = renderer.FrameContext.ActiveCamera;
+            if (camera == null)
+                return;
+
             var atlasTarget = (D3D11Texture)context.GetTexture(atlasDepthHandle);
 
             renderer.SetDepthStencilState(DefaultRenderState.OpaqueDepth);

@@ -1,6 +1,6 @@
 ﻿using Core.Render.Data.Textures;
 using Core.Resources.Data.Textures;
-using Engine.Events;
+using Core.Resources.Loaders;
 using Infrastructure.Render.DirectX11.Data.Buffers;
 using Infrastructure.Render.DirectX11.Data.Materials;
 using Infrastructure.Render.DirectX11.Data.Meshes;
@@ -9,6 +9,7 @@ using Infrastructure.Render.DirectX11.Data.Textures;
 using Infrastructure.Render.DirectX11.States.RenderStates;
 using Infrastructure.Render.DirectX11.States.SamplerStates;
 using Math.Color;
+using System.Diagnostics;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -50,24 +51,20 @@ namespace Infrastructure.Render.DirectX11
         public ID3D11DeviceContext Context => deviceContext;
         public ID3D11Device Device => device;
 
-        public D3D11Device(IntPtr windowHandle, int width, int height)
+        public D3D11Device(IntPtr windowHandle, int width, int height, ITextLoader textLoader)
         {
             this.width = width;
             this.height = height;
 
-            var adapter = SelectBestAdapter();
-            if (adapter == null)
-            {
-                SystemEventService.Instance.Critical("Не найдено подходящих графических адаптеров", EventCategory.Rendering, "D3D11Device.ctor");
-                throw new InvalidOperationException("Не найдено подходящих графических адаптеров");
-            }
-
+            var adapter = SelectBestAdapter() ?? throw new InvalidOperationException("Не найдено подходящих графических адаптеров");
             CreateDevice(adapter);
+
+            Debug.WriteLine("Выбрано графическое устройство: ");
             LogDeviceInfo(adapter);
 
             textureFactory = new D3D11TextureFactory(device);
             bufferFactory = new D3D11BufferFactory(device, deviceContext);
-            compiler = new D3D11ShaderCompiler();
+            compiler = new D3D11ShaderCompiler(textLoader);
             shaderFactory = new D3D11ShaderProgramFactory(device, BufferFactory, compiler);
             materialFactory = new D3D11MaterialFactory();
             meshFactory = new D3D11MeshFactory();
@@ -136,10 +133,7 @@ namespace Infrastructure.Render.DirectX11
             CreateDX11Device(adapter, [D3D11FeatureLevel], out device, out _, out deviceContext);
 
             if (Device == null || Context == null)
-            {
-                SystemEventService.Instance.Critical("Не удалось создать D3D11 устройство", EventCategory.Rendering, "D3D11Device.CreateDevice");
                 throw new InvalidOperationException("D3D11 устройство не создано");
-            }
         }
 
         private IDXGISwapChain1 CreateSwapChain(IntPtr windowHandle, int width, int height)
@@ -164,6 +158,7 @@ namespace Infrastructure.Render.DirectX11
         {
             using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
             var adapters = new List<(IDXGIAdapter1 Adapter, AdapterDescription1 Desc, int Score)>();
+            Debug.WriteLine("Обнаруженные устройства: ");
 
             for (uint i = 0; ; i++)
             {
@@ -173,8 +168,8 @@ namespace Infrastructure.Render.DirectX11
 
                 var desc = adapter.Description1;
 
-                if ((desc.Flags & AdapterFlags.Software) != 0 ||
-                    (desc.Flags & AdapterFlags.Remote) != 0)
+                bool isValidAdapter = (desc.Flags & AdapterFlags.Software) == 0 || (desc.Flags & AdapterFlags.Remote) == 0;
+                if (!isValidAdapter)
                 {
                     adapter.Dispose();
                     continue;
@@ -192,17 +187,28 @@ namespace Infrastructure.Render.DirectX11
                 int score = 0;
                 bool isDiscrete = desc.DedicatedVideoMemory.Value > 0 && desc.DedicatedSystemMemory.Value == 0;
                 
-                if (isDiscrete) score += 10000;
-                if (desc.VendorId == 0x10DE) score += 5000;
-                if (desc.VendorId == 0x1002) score += 4000;
-                if (desc.VendorId == 0x8086) score += 3000;
+                if (isDiscrete) 
+                    score += 10000;
+
+                if (desc.VendorId == 0x10DE) 
+                    score += 5000;
+
+                if (desc.VendorId == 0x1002) 
+                    score += 4000;
+
+                if (desc.VendorId == 0x8086) 
+                    score += 3000;
 
                 score += (int)desc.DedicatedVideoMemory.Value / (1024 * 1024);
+
+                Debug.WriteLine($"[{i}]");
+                LogDeviceInfo(adapter);
 
                 adapters.Add((adapter, desc, score));
             }
 
-            if (adapters.Count == 0) return null;
+            if (adapters.Count == 0) 
+                return null;
 
             adapters.Sort((a, b) => b.Score.CompareTo(a.Score));
             var (Adapter, Desc, Score) = adapters[0];
@@ -237,19 +243,14 @@ namespace Infrastructure.Render.DirectX11
                 var vramGb = vramMb / 1024.0;
                 var adapterType = desc.DedicatedVideoMemory > 0 && desc.DedicatedSystemMemory == 0 ? "Discrete" : "Integrated";
 
-                SystemEventService.Instance.Message(
+                Debug.WriteLine(
                     $"GPU: {desc.Description}, Vendor: {vendorName} (0x{desc.VendorId:X4}), " +
                     $"Type: {adapterType}, VRAM: {vramGb:F2} GB ({vramMb} MB), " +
-                    $"DeviceId: 0x{desc.DeviceId:X4}",
-                    EventCategory.Rendering,
-                    "D3D11Device.ctor");
+                    $"DeviceId: 0x{desc.DeviceId:X4}");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                SystemEventService.Instance.Warning(
-                    $"Не удалось получить информацию о GPU: {ex.Message}",
-                    EventCategory.Rendering,
-                    "D3D11Device.LogDeviceInfo");
+                throw;
             }
         }
 

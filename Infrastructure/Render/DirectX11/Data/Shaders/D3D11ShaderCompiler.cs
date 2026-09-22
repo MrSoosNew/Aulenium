@@ -2,13 +2,13 @@
 using System.Text;
 using Core.Render.Data.Shaders;
 using Core.Resources.Data.Shaders;
-using Engine.Events;
+using Core.Resources.Loaders;
 using Infrastructure.Render.DirectX11.Adapters;
 using Vortice.D3DCompiler;
 
 namespace Infrastructure.Render.DirectX11.Data.Shaders
 {
-    public class D3D11ShaderCompiler : IShaderCompiler
+    public class D3D11ShaderCompiler(ITextLoader textLoader) : IShaderCompiler
     {
         public byte[] Compile(string hlslSource, ShaderType type, string entryPoint, string shaderName = "shader", string cachePath = null)
         {
@@ -19,22 +19,10 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
                     var bytecode = GetBytecode(hlslSource, type, entryPoint, shaderName);
                     SaveCache(cachePath, bytecode, hlslSource, type, entryPoint);
 
-                    SystemEventService.Instance.Message(
-                        $"Шейдер '{shaderName}' скомпилирован и сохранен в кэш",
-                        EventCategory.Rendering,
-                        "D3D11ShaderCompiler.Compile");
-
                     return bytecode;
                 }
 
-                var bytes = File.ReadAllBytes(cachePath);
-
-                SystemEventService.Instance.Message(
-                    $"Шейдер '{shaderName}' загружен из кэша",
-                    EventCategory.Rendering,
-                    "D3D11ShaderCompiler.Compile");
-
-                return bytes;
+                return textLoader.LoadBytes(cachePath);
             }
             catch (Exception ex)
             {
@@ -42,17 +30,17 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
             }
         }
 
-        private static bool ShouldRecompile(string hlslSource, ShaderType type, string entryPoint, string cachePath)
+        private bool ShouldRecompile(string hlslSource, ShaderType type, string entryPoint, string cachePath)
         {
-            if (string.IsNullOrEmpty(cachePath) || !File.Exists(cachePath))
+            if (string.IsNullOrEmpty(cachePath) || !textLoader.Exists(cachePath))
                 return true;
 
             var hashPath = cachePath + ".hash";
-            if (!File.Exists(hashPath))
+            if (!textLoader.Exists(hashPath))
                 return true;
 
             var currentHash = ComputeHash(hlslSource, type, entryPoint);
-            var cachedHash = File.ReadAllText(hashPath);
+            var cachedHash = textLoader.LoadText(hashPath);
 
             return !string.Equals(currentHash, cachedHash, StringComparison.Ordinal);
         }
@@ -63,25 +51,21 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
             var result = Compiler.Compile(source, entryPoint, shaderName, profile, ShaderFlags.None, EffectFlags.None);
 
             if (result.Length == 0)
-                throw new InvalidOperationException($"Внутренние ошибки HLSL компиляции");
+                throw new InvalidOperationException("Внутренние ошибки HLSL компиляции");
 
             return result.ToArray();
         }
 
-        private static void SaveCache(string cachePath, byte[] bytecode, string source, ShaderType type, string entryPoint)
+        private void SaveCache(string cachePath, byte[] bytecode, string source, ShaderType type, string entryPoint)
         {
             if (string.IsNullOrEmpty(cachePath))
                 return;
 
-            var directory = Path.GetDirectoryName(cachePath);
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-
-            File.WriteAllBytes(cachePath, bytecode);
+            textLoader.SaveBytes(cachePath, bytecode);
 
             var hashPath = cachePath + ".hash";
             var hash = ComputeHash(source, type, entryPoint);
-            File.WriteAllText(hashPath, hash);
+            textLoader.SaveText(hashPath, hash);
         }
 
         private static string ComputeHash(string source, ShaderType type, string entryPoint)

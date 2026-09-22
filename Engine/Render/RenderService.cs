@@ -1,48 +1,23 @@
-﻿using Content.ECS.Components;
-using Core.ECS.Components;
+﻿using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render;
 using Core.Render.Data;
 using Core.Render.Frame;
 using Core.Render.Graph;
 using Core.Resources;
-using Engine.Events;
 using Engine.Render.Adapters;
 
 namespace Engine.Render
 {
-    public class RenderService : IRenderService
+    public class RenderService(
+        IRender renderer,
+        IRenderGraph renderGraph,
+        IDataService renderDataService,
+        IResourceService resourceService) : IRenderService
     {
-        private readonly IRender renderer;
-        private readonly IRenderGraph renderGraph;
-        private readonly IDataService renderDataService;
-        private readonly IResourceService resourceService;
-
         private readonly List<IFrameCommandCollector> collectors = [];
-
-        private readonly FrameStorage frameStorage;
+        private readonly FrameStorage frameStorage = new();
         private readonly RenderCameraAdapter cameraAdapter = new();
-
-        public RenderService(
-            IRender renderer,
-            IRenderGraph renderGraph,
-            IDataService renderDataService,
-            IResourceService resourceService,
-            IEnumerable<IFrameCommandCollector> collectors = null,
-            FrameStorage frameStorage = null)
-        {
-            this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
-            this.renderGraph = renderGraph ?? throw new ArgumentNullException(nameof(renderGraph));
-            this.renderDataService = renderDataService ?? throw new ArgumentNullException(nameof(renderDataService));
-            this.resourceService = resourceService ?? throw new ArgumentNullException(nameof(resourceService));
-
-            this.frameStorage = frameStorage ?? new FrameStorage();
-
-            if (collectors != null)
-                this.collectors.AddRange(collectors);
-
-            SystemEventService.Instance.Message("RenderService создан", EventCategory.Rendering, "RenderService.ctor");
-        }
 
         public void Update(IEntityDatabase database)
         {

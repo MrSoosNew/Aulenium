@@ -2,29 +2,14 @@
 
 namespace App.Engine.ECS.Components
 {
-    public struct CameraController : IComponent
+    public struct CameraController(float currentYaw, float currentPitch, float sensitive, float moveSpeed, float boostMultiplier, float maxPitch) : IComponent
     {
-        public float Sensitivity;
-        public float MoveSpeed;
-        public float BoostMultiplier;
-        public float MaxPitch;
-        public float CurrentYaw;
-        public float CurrentPitch;
-
-        public CameraController(float currentYaw, float currentPitch, float sensitive, float moveSpeed, float boostMultiplier, float maxPitch)
-        {
-            CurrentYaw = currentYaw;
-            CurrentPitch = currentPitch;
-            Sensitivity = sensitive;
-            MoveSpeed = moveSpeed;
-            BoostMultiplier = boostMultiplier;
-            MaxPitch = maxPitch;
-        }
-
-        public static CameraController Default()
-        {
-            return new CameraController(0, 0, 0.01f, 5f, 2f, 89f);
-        }
+        public float Sensitivity = sensitive;
+        public float MoveSpeed = moveSpeed;
+        public float BoostMultiplier = boostMultiplier;
+        public float MaxPitch = maxPitch;
+        public float CurrentYaw = currentYaw;
+        public float CurrentPitch = currentPitch;
     }
 
     public struct FreeCamera : IComponent

@@ -1,6 +1,5 @@
 ﻿using Core.Resources.Data.Geometries;
 using Infrastructure.Render.DirectX11.Data.Buffers;
-using Infrastructure.Render.DirectX11.Data.Materials;
 using Infrastructure.Render.DirectX11.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Textures;
 using Infrastructure.Render.DirectX11.States.SamplerStates;

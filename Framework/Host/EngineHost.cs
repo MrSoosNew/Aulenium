@@ -1,76 +1,28 @@
-﻿using Core.ECS.Worlds;
-using Core.Host;
-using Core.Render;
-using Core.Resources;
-using Engine.Events;
+﻿using Core.Host;
+using Framework.Host.Configurator;
 
 namespace Framework.Host
 {
-    public class EngineHost : IEngineHost
+    public class EngineHost(EngineConfigurator configurator, List<IEnginePlugin> plugins) : IEngineHost
     {
-        public IResourceManager ResourceManager { get; }
-        public IRenderManager RenderManager { get; }
-        public IWorldManager WorldManager { get; }
+        public IEngineConfigurator Configurator => configurator;
 
-        private int pendingWidth;
-        private int pendingHeight;
-        private volatile bool resizeRequested;
-
-        public EngineHost(
-            IResourceManager resourceManager,
-            IRenderManager renderManager,
-            IWorldManager worldManager)
+        public T GetPlugin<T>() where T : class, IEnginePlugin
         {
-            ResourceManager = resourceManager ?? throw new ArgumentNullException(nameof(resourceManager));
-            RenderManager = renderManager ?? throw new ArgumentNullException(nameof(renderManager));
-            WorldManager = worldManager ?? throw new ArgumentNullException(nameof(worldManager));
+            var plugin = plugins.OfType<T>().FirstOrDefault();
+            return plugin ?? throw new InvalidOperationException($"Плагин {typeof(T).Name} не зарегистрирован");
         }
 
-        public void Initialize()
+        public bool TryGetPlugin<T>(out T plugin) where T : class, IEnginePlugin
         {
-            SystemEventService.Instance.Message("Инициализация EngineHost...", EventCategory.General, "EngineHost.Initialize");
-            RenderManager.Initialize();
-        }
-
-        public void Update(float deltaTime)
-        {
-            if (resizeRequested)
-            {
-                resizeRequested = false;
-                RenderManager.Resize(pendingWidth, pendingHeight);
-                SystemEventService.Instance.Message($"Ресайз выполнен: {pendingWidth}x{pendingHeight}", EventCategory.Rendering, "EngineHost.Update");
-            }
-
-            WorldManager.Update(deltaTime);
-
-            if (WorldManager.ActiveWorld != null)
-            {
-                RenderManager.Update(WorldManager.ActiveWorld.Database);
-            }
-
-            SystemEventService.Instance.ProcessQueue();
-        }
-
-        public void Render()
-        {
-            RenderManager.Render();
-        }
-
-        public void Resize(int width, int height)
-        {
-            if (width <= 0 || height <= 0) return;
-
-            pendingWidth = width;
-            pendingHeight = height;
-            resizeRequested = true;
+            plugin = plugins.OfType<T>().FirstOrDefault();
+            return plugin != null;
         }
 
         public void Dispose()
         {
-            SystemEventService.Instance.Message("Остановка и очистка EngineHost", EventCategory.General, "EngineHost.Dispose");
-            RenderManager?.Dispose();
-            WorldManager?.Dispose();
-            ResourceManager?.Dispose();
+            foreach (var plugin in plugins)
+                plugin.Shutdown();
         }
     }
 }

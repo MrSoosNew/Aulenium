@@ -1,6 +1,4 @@
-﻿using Engine.Events;
-
-namespace App
+﻿namespace App
 {
     public partial class Error : Form
     {
@@ -8,27 +6,13 @@ namespace App
         {
             InitializeComponent();
 
-            this.TopMost = true;
-
+            TopMost = true;
             richTextBox_log.Clear();
         }
 
-        public void SetErrorData(SystemEvent systemEvent)
+        public void SetErrorData(string errorText)
         {
-            this.Text = systemEvent.Severity.ToString();
-
-            string message = $"Обнаружена критическая ошибка!\n{systemEvent.ToString()}";
-
-            richTextBox_log.Text = message;
-        }
-
-        public void AddErrorData(SystemEvent systemEvent)
-        {
-            this.Text = systemEvent.Severity.ToString();
-
-            string message = $"Обнаружена критическая ошибка!\n{systemEvent.ToString()}";
-
-            richTextBox_log.AppendText(message + Environment.NewLine);
+            richTextBox_log.Text = $"Обнаружена критическая ошибка!\n{errorText}";
         }
 
         private void Button_ok_Click(object sender, EventArgs e)

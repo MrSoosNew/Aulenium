@@ -54,8 +54,8 @@
 
     public class Texture(string key, TextureData data, TextureMetaData metaData) : IResource
     {
-        public string Key { get; set; } = key;
-        public TextureData Data { get; set; } = data;
-        public TextureMetaData MetaData { get; set; } = metaData;
+        public string Key => key;
+        public TextureData Data => data;
+        public TextureMetaData MetaData => metaData;
     }
 }

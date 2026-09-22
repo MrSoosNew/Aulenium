@@ -1,22 +1,25 @@
 ﻿using App.Engine.Time;
-using Engine.Events;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace App
 {
     public class GameLoop : IDisposable
     {
-        private const uint TimerResolution = 1;              // Разрешение системного таймера (мс)
-        private const int PauseSleepTime = 100;              // Время сна при паузе (мс)
-        private const double ThreadSleepThreshold = 0.002;   // Минимальное время для Thread.Sleep (сек)
-        private const int ThreadJoinTimeout = 1000;          // Таймаут остановки потока (мс)
+        private const uint TimerResolution = 1;
+        private const int PauseSleepTime = 100;
+        private const double ThreadSleepThreshold = 0.002;
+        private const int ThreadJoinTimeout = 1000;
         private const ThreadPriority LoopThreadPriority = ThreadPriority.AboveNormal;
         private const string LoopThreadName = "GameThread";
 
         private readonly Action<double> updateAction;
         private readonly Action renderAction;
+        private readonly Action<Exception> errorCallback;
         private readonly ITimeService timeService;
         private readonly FrameStatistics frameStats;
+        private readonly Stopwatch updateStopwatch = new();
+        private readonly Stopwatch renderStopwatch = new();
 
         private double fixedStep;
         private double targetFrameTime;
@@ -31,103 +34,74 @@ namespace App
 
         public FrameStatistics Statistics => frameStats;
 
-        public GameLoop(ITimeService timeService, Action<double> update, Action render)
+        public GameLoop(
+            ITimeService timeService,
+            Action<double> update,
+            Action render,
+            Action<Exception> onError = null,
+            int slidingWindowSize = 120)
         {
-            this.timeService = timeService ?? throw new ArgumentNullException(nameof(timeService), "TimeService не может быть null");
-            updateAction = update ?? throw new ArgumentNullException(nameof(update), "Update action не может быть null");
-            renderAction = render ?? throw new ArgumentNullException(nameof(render), "Render action не может быть null");
+            this.timeService = timeService ?? throw new ArgumentNullException(nameof(timeService));
+            updateAction = update ?? throw new ArgumentNullException(nameof(update));
+            renderAction = render ?? throw new ArgumentNullException(nameof(render));
+            errorCallback = onError;
 
             SyncTargets();
-            frameStats = new FrameStatistics();
+            frameStats = new FrameStatistics(slidingWindowSize);
         }
 
         public void Start()
         {
             if (isRunning)
-            {
-                SystemEventService.Instance.Warning("Игровой цикл уже запущен", EventCategory.General, "GameLoop.Start");
                 return;
-            }
 
-            try
+            SetTimerPeriod(TimerResolution);
+            timeService.Start();
+            isRunning = true;
+
+            gameThread = new Thread(Run)
             {
-                SetTimerPeriod(TimerResolution);
-                timeService.Start();
-                isRunning = true;
-
-                gameThread = new Thread(Run)
-                {
-                    Name = LoopThreadName,
-                    IsBackground = true,
-                    Priority = LoopThreadPriority
-                };
-                gameThread.Start();
-
-                SystemEventService.Instance.Message($"Игровой цикл запущен (FPS: {targetFps}, Update: {targetUpdateRate})", EventCategory.General, "GameLoop.Start");
-            }
-            catch (Exception ex)
-            {
-                SystemEventService.Instance.Critical($"Не удалось запустить игровой цикл: {ex.Message}", EventCategory.General, "GameLoop.Start");
-                throw;
-            }
+                Name = LoopThreadName,
+                IsBackground = true,
+                Priority = LoopThreadPriority
+            };
+            gameThread.Start();
         }
 
         public void Stop()
         {
             if (!isRunning)
-            {
-                SystemEventService.Instance.Warning("Игровой цикл уже остановлен", EventCategory.General, "GameLoop.Stop");
                 return;
-            }
-
-            SystemEventService.Instance.Message("Остановка игрового цикла", EventCategory.General, "GameLoop.Stop");
 
             timeService.Stop();
             isRunning = false;
 
-            if (gameThread != null && gameThread.IsAlive)
-            {
-                if (!gameThread.Join(ThreadJoinTimeout))
-                {
-                    SystemEventService.Instance.Warning("Игровой поток не завершился вовремя", EventCategory.General, "GameLoop.Stop");
-                }
-            }
+            gameThread?.Join(ThreadJoinTimeout);
         }
 
         public void Pause()
         {
             if (!isRunning)
-            {
-                SystemEventService.Instance.Warning("Нельзя приостановить остановленный цикл", EventCategory.General, "GameLoop.Pause");
                 return;
-            }
 
             isPaused = true;
-            SystemEventService.Instance.Message("Игровой цикл приостановлен", EventCategory.General, "GameLoop.Pause");
         }
 
         public void Resume()
         {
             if (!isRunning)
-            {
-                SystemEventService.Instance.Warning("Нельзя возобновить остановленный цикл", EventCategory.General, "GameLoop.Resume");
                 return;
-            }
 
             isPaused = false;
-            SystemEventService.Instance.Message("Игровой цикл возобновлён", EventCategory.General, "GameLoop.Resume");
         }
+
         public void SetTargetFPS(int targetFps)
         {
             if (targetFps <= 0)
-            {
-                SystemEventService.Instance.Error($"Некорректный FPS: {targetFps}", EventCategory.General, "GameLoop.SetTargetFPS");
                 throw new ArgumentException("Целевой FPS должен быть больше 0", nameof(targetFps));
-            }
 
             if (this.targetFps != targetFps)
             {
-                SystemEventService.Instance.Message($"Изменение целевого FPS: {this.targetFps} → {targetFps}", EventCategory.General, "GameLoop.SetTargetFPS");
                 this.targetFps = targetFps;
                 SyncTargets();
             }
@@ -136,18 +110,15 @@ namespace App
         public void SetTargetUpdateRate(int targetUpdateRate)
         {
             if (targetUpdateRate <= 0)
-            {
-                SystemEventService.Instance.Error($"Некорректный UpdateRate: {targetUpdateRate}", EventCategory.General, "GameLoop.SetTargetUpdateRate");
                 throw new ArgumentException("Частота обновления должна быть больше 0", nameof(targetUpdateRate));
-            }
 
             if (this.targetUpdateRate != targetUpdateRate)
             {
-                SystemEventService.Instance.Message($"Изменение частоты обновления: {this.targetUpdateRate} → {targetUpdateRate}", EventCategory.General, "GameLoop.SetTargetUpdateRate");
                 this.targetUpdateRate = targetUpdateRate;
                 SyncTargets();
             }
         }
+
         public void Dispose()
         {
             Stop();
@@ -160,6 +131,7 @@ namespace App
             targetFrameTime = 1.0 / targetFps;
             accumulatorThreshold = fixedStep * 4;
         }
+
         private void Run()
         {
             try
@@ -176,29 +148,33 @@ namespace App
                     accumulator += timeService.GetDeltaTime();
 
                     if (accumulator > accumulatorThreshold)
-                    {
-                        SystemEventService.Instance.Warning($"Accumulator переполнен: {accumulator:F4}, сброс", EventCategory.General, "GameLoop.Run");
                         accumulator %= fixedStep;
-                    }
 
+                    updateStopwatch.Restart();
                     while (accumulator >= fixedStep)
                     {
                         updateAction(fixedStep);
                         accumulator -= fixedStep;
                     }
+                    updateStopwatch.Stop();
 
+                    renderStopwatch.Restart();
                     renderAction();
+                    renderStopwatch.Stop();
 
-                    frameStats.Update(timeService.GetTotalTime());
+                    double frameTime = timeService.GetDeltaTime();
+                    double updateTime = updateStopwatch.Elapsed.TotalSeconds;
+                    double renderTime = renderStopwatch.Elapsed.TotalSeconds;
+
+                    frameStats.Update(frameTime, updateTime, renderTime);
 
                     WaitForFrame();
                 }
             }
             catch (Exception ex)
             {
-                SystemEventService.Instance.Critical($"Критическая ошибка в игровом цикле: {ex.Message}", EventCategory.General, "GameLoop.Run");
                 isRunning = false;
-                throw;
+                errorCallback?.Invoke(ex);
             }
         }
 

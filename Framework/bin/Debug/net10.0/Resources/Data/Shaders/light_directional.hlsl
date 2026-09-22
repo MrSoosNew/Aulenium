@@ -2,20 +2,38 @@
 Texture2D GBufferNormal : register(t1);
 Texture2D GBufferPBR : register(t2);
 Texture2D DepthBuffer : register(t3);
-SamplerState samplerState : register(s0);
+Texture2DArray ShadowMapArray : register(t4);
+
+SamplerState AnisotropicSampler : register(s0);
+SamplerState ShadowSampler : register(s1);
 
 cbuffer LightConstants : register(b0)
 {
     matrix InverseViewProjection;
     
+    matrix ViewMatrix;
+    
+    matrix Cascade0;
+    
+    matrix Cascade1;
+    
+    matrix Cascade2;
+    
+    matrix Cascade3;
+    
     float3 CameraPosition;
     float LightIntensity;
     
-    float3 LightColor;
+    float3 LightDirection;
     float LightRange;
     
-    float3 LightDirection;
-    float Padding1;
+    float3 LightColor;
+    int ShadowAtlasIndex;
+    
+    float4 CascadeSplitDepths;
+    
+    float3 LightPosition;
+    float Pudding;
 };
 
 struct PS_INPUT
@@ -33,6 +51,104 @@ struct VS_OUTPUT
 static const float PI = 3.14159265f;
 static const float INV_PI = 0.318309886f;
 static const float EPS = 1e-5;
+
+static const int SHADOW_MAP_SIZE = 2048;
+static const float CASCADE_BLEND_WIDTH = 2;
+static const float PCF_BIAS = 0.003;
+static const int PCF_GRID_SIZE = 7;
+static const float PCF_TEXEL_SIZE = 1.0 / SHADOW_MAP_SIZE;
+static const int PCF_SAMPLE_SIZE = (PCF_GRID_SIZE - 1) / 2;
+static const int PCF_GRID_SIZE_2 = PCF_GRID_SIZE * PCF_GRID_SIZE;
+
+float CalculatePCF(float3 projCoords, int cascadeIndex)
+{
+    float shadow = 0.0;
+    
+    for (int x = -PCF_SAMPLE_SIZE; x <= PCF_SAMPLE_SIZE; x++)
+    {
+        for (int y = -PCF_SAMPLE_SIZE; y <= PCF_SAMPLE_SIZE; y++)
+        {
+            float2 sampleUV = projCoords.xy + float2(x, y) * PCF_TEXEL_SIZE;
+            float depth = ShadowMapArray.SampleLevel(ShadowSampler, float3(sampleUV, cascadeIndex), 0).r;
+            float cascadePCF = PCF_BIAS / (cascadeIndex + 1);
+            shadow += (projCoords.z - cascadePCF) <= depth ? 1.0 : 0.0;
+        }
+    }
+    
+    return shadow / PCF_GRID_SIZE_2;
+}
+
+float SampleCascadeShadow(float3 worldPos, int cascadeIndex)
+{
+    matrix cascadeMatrix;
+    if (cascadeIndex == 0)
+        cascadeMatrix = Cascade0;
+    else if (cascadeIndex == 1)
+        cascadeMatrix = Cascade1;
+    else if (cascadeIndex == 2)
+        cascadeMatrix = Cascade2;
+    else
+        cascadeMatrix = Cascade3;
+
+    float4 cascadePos = mul(cascadeMatrix, float4(worldPos, 1.0));
+    float3 projCoords = cascadePos.xyz / cascadePos.w;
+    
+    projCoords.xy = projCoords.xy * 0.5 + 0.5;
+    projCoords.y = 1.0 - projCoords.y;
+
+    if (projCoords.z < 0.0 || projCoords.z > 1.0 ||
+        projCoords.x < 0.0 || projCoords.x > 1.0 ||
+        projCoords.y < 0.0 || projCoords.y > 1.0)
+    {
+        return 1.0;
+    }
+    
+    return CalculatePCF(projCoords, cascadeIndex);
+}
+
+float GetShadowFactor(float3 worldPos)
+{
+    if (ShadowAtlasIndex < 0)
+        return 1.0;
+
+    float distanceFromLight = length(worldPos - LightPosition);
+    if (distanceFromLight > LightRange)
+        return 1.0;
+
+    float4 viewPos = mul(ViewMatrix, float4(worldPos, 1.0));
+    float viewDist = length(viewPos.xyz);
+        
+    int cascadeIndex = 3;
+    if (viewDist < CascadeSplitDepths.x)
+        cascadeIndex = 0;
+    else if (viewDist < CascadeSplitDepths.y)
+        cascadeIndex = 1;
+    else if (viewDist < CascadeSplitDepths.z)
+        cascadeIndex = 2;
+
+    float shadow = SampleCascadeShadow(worldPos, cascadeIndex);
+    
+    float nextSplit;
+    if (cascadeIndex == 0)
+        nextSplit = CascadeSplitDepths.x;
+    else if (cascadeIndex == 1)
+        nextSplit = CascadeSplitDepths.y;
+    else if (cascadeIndex == 2)
+        nextSplit = CascadeSplitDepths.z;
+    else
+        return shadow;
+
+    float distToNext = nextSplit - viewDist;
+    
+    if (distToNext < CASCADE_BLEND_WIDTH)
+    {
+        float blendFactor = 1.0 - saturate(distToNext / CASCADE_BLEND_WIDTH);
+        float nextShadow = SampleCascadeShadow(worldPos, cascadeIndex + 1);
+        shadow = lerp(shadow, nextShadow, blendFactor);
+    }
+
+    return shadow;
+}
 
 float3 ReconstructWorldPosition(float2 uv, float depth)
 {
@@ -57,12 +173,10 @@ float DistributionGGX(float NdotH, float roughness)
     float a = roughness * roughness;
     float a2 = a * a;
     float NdotH2 = NdotH * NdotH;
-    
     float num = a2 * INV_PI;
     float denom = NdotH2 * (a2 - 1.0) + 1.0;
-    denom = denom * denom;
     
-    return num / max(denom, EPS);
+    return num / max(denom * denom, EPS);
 }
 
 float GeometrySchlickGGX(float NdotV, float roughness)
@@ -70,18 +184,12 @@ float GeometrySchlickGGX(float NdotV, float roughness)
     float r = (roughness + 1.0);
     float k = (r * r) * 0.125;
     
-    float num = NdotV;
-    float denom = NdotV * (1.0 - k) + k;
-    
-    return num / max(denom, EPS);
+    return NdotV / max(NdotV * (1.0 - k) + k, EPS);
 }
 
 float GeometrySmith(float NdotV, float NdotL, float roughness)
 {
-    float ggx1 = GeometrySchlickGGX(NdotV, roughness);
-    float ggx2 = GeometrySchlickGGX(NdotL, roughness);
-    
-    return ggx1 * ggx2;
+    return GeometrySchlickGGX(NdotV, roughness) * GeometrySchlickGGX(NdotL, roughness);
 }
 
 float3 CalculateDirectLighting(
@@ -91,24 +199,18 @@ float3 CalculateDirectLighting(
 {
     float NdotL = saturate(dot(normal, lightDir));
     if (NdotL <= 0.0)
-        return float3(0.0, 0.0, 0.0); // Грань отвернута от света
+        return float3(0.0, 0.0, 0.0);
 
     float3 halfDir = normalize(lightDir + viewDir);
     float NdotH = saturate(dot(normal, halfDir));
     float HdotV = saturate(dot(halfDir, viewDir));
     
-    // BRDF
     float3 F0 = lerp(float3(0.04, 0.04, 0.04), albedo, metallic);
     float3 F = FresnelSchlick(HdotV, F0);
     float D = DistributionGGX(NdotH, roughness);
     float G = GeometrySmith(NdotV, NdotL, roughness);
 
-    // Specular
-    float3 numerator = D * G * F;
-    float denominator = 4.0 * max(NdotV * NdotL, EPS);
-    float3 specular = numerator / denominator;
-
-    // Diffuse
+    float3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, EPS);
     float3 kD = (float3(1.0, 1.0, 1.0) - F) * (1.0 - metallic) * INV_PI;
     float3 diffuse = kD * albedo;
 
@@ -119,34 +221,38 @@ float3 CalculateDirectLighting(
 
 float4 PS_Main(PS_INPUT input) : SV_TARGET
 {
-    float depth = DepthBuffer.Sample(samplerState, input.UV).r;
-    
+    float depth = DepthBuffer.Sample(AnisotropicSampler, input.UV).r;
     if (depth >= 0.9999)
         return float4(0.0, 0.0, 0.0, 0.0);
 
-    float3 albedo = GBufferAlbedo.Sample(samplerState, input.UV).rgb;
-    float3 normal = GBufferNormal.Sample(samplerState, input.UV).rgb;
-    
-    float roughness = GBufferPBR.Sample(samplerState, input.UV).r;
-    float metallic = GBufferPBR.Sample(samplerState, input.UV).g;
-    float emissionStrength = GBufferPBR.Sample(samplerState, input.UV).b;
-
     float3 worldPos = ReconstructWorldPosition(input.UV, depth);
-    float3 viewDir = normalize(CameraPosition - worldPos);
     
+    float distanceFromLight = length(worldPos - LightPosition);
+    if (distanceFromLight > LightRange)
+        return float4(0.0, 0.0, 0.0, 0.0);
+
+    float3 lightDir = normalize(-LightDirection);
+    float shadowFactor = GetShadowFactor(worldPos);
+    
+    if (shadowFactor <= 0.0)
+        return float4(0.0, 0.0, 0.0, 0.0);
+
+    float3 albedo = GBufferAlbedo.Sample(AnisotropicSampler, input.UV).rgb;
+    float3 normal = GBufferNormal.Sample(AnisotropicSampler, input.UV).rgb;
+    float roughness = GBufferPBR.Sample(AnisotropicSampler, input.UV).r;
+    float metallic = GBufferPBR.Sample(AnisotropicSampler, input.UV).g;
+    float emissionStrength = GBufferPBR.Sample(AnisotropicSampler, input.UV).b;
+
+    float3 viewDir = normalize(CameraPosition - worldPos);
     float NdotV = saturate(dot(normal, viewDir));
-
-    float3 lightDir = float3(0.0, 0.0, 0.0);
-    float attenuation = 1.0;
-
-    lightDir = normalize(-LightDirection);
 
     float3 lightContribution = CalculateDirectLighting(
         albedo, normal, roughness, metallic,
-        viewDir, NdotV, lightDir, attenuation,
+        viewDir, NdotV, lightDir, 1.0,
         LightColor, LightIntensity
     );
 
+    lightContribution *= shadowFactor;
     lightContribution += albedo * emissionStrength;
     
     return float4(lightContribution, 1.0);

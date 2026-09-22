@@ -17,14 +17,32 @@ namespace Engine.Render.Graph
 
         public TextureHandle ImportExternalTexture(string name, ITexture externalTexture)
         {
-            ArgumentNullException.ThrowIfNull(externalTexture);
-
             return graph.ImportExternalTexture(name, externalTexture);
         }
 
         public TextureHandle GetExternalTexture(string name)
         {
             return graph.GetExternalTexture(name);
+        }
+
+        public TextureHandle ReadDepthTarget()
+        {
+            return Read(GetExternalTexture(RenderGraphResources.DepthTarget));
+        }
+
+        public TextureHandle WriteDepthTarget()
+        {
+            return Write(GetExternalTexture(RenderGraphResources.DepthTarget));
+        }
+
+        public TextureHandle ReadMainTarget()
+        {
+            return Read(GetExternalTexture(RenderGraphResources.MainTarget));
+        }
+
+        public TextureHandle WriteMainTarget()
+        {
+            return Write(GetExternalTexture(RenderGraphResources.MainTarget));
         }
 
         public TextureHandle Read(TextureHandle handle)

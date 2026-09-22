@@ -1,4 +1,4 @@
-﻿using Content.ECS.Components;
+﻿using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -7,7 +7,7 @@ using Core.Resources.Data.Geometries;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class ShadowCasterCollector(string defaultMeshKey = "cube.json", string defaultShaderKey = "shadow.json") : IFrameCommandCollector
+    public class ShadowCasterCollector(string defaultMeshKey = "cube.mesh", string defaultShaderKey = "shadow.shdr") : IFrameCommandCollector
     {
         public void Collect(
             IEntityDatabase database, 

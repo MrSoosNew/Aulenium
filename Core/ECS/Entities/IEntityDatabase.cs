@@ -6,6 +6,7 @@ namespace Core.ECS.Entities
     public interface IEntityDatabase : IDisposable
     {
         public EntityId CreateEntity();
+        public IEntityBuilder CreateEntityWithBuilder();
         public void DestroyEntity(EntityId id);
         public bool IsEntityExists(EntityId id);
 

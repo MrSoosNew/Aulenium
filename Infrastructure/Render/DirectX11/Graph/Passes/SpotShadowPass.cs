@@ -52,6 +52,11 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
                 return;
 
             var renderer = context.Renderer;
+
+            var camera = renderer.FrameContext.ActiveCamera;
+            if (camera == null)
+                return;
+
             var atlasTarget = (D3D11Texture)context.GetTexture(atlasDepthHandle);
 
             renderer.SetDepthStencilState(DefaultRenderState.OpaqueDepth);
@@ -96,12 +101,11 @@ namespace Infrastructure.Render.DirectX11.Graph.Passes
         private static Matrix4x4 CalculateLightViewProjection(SpotLightData light)
         {
             float fovRadians = MathUtils.DegToRad * light.OuterAngle * 2;
-            var direction = -light.Direction;
 
             var eye = light.Position;
-            var target = light.Position + direction;
+            var target = light.Position + light.Direction;
 
-            var up = MathUtils.Abs(direction.Y) > 0.99f ? Vector3.UnitZ : Vector3.UnitY;
+            var up = MathUtils.Abs(light.Direction.Y) > 0.99f ? Vector3.UnitZ : Vector3.UnitY;
             var view = Matrix4x4.CreateLookAt(eye, target, up);
             var proj = Matrix4x4.CreatePerspective(fovRadians, 1.0f, 0.1f, light.Range);
 

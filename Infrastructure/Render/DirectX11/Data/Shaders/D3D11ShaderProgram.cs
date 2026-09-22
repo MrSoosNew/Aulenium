@@ -30,7 +30,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetTexture(int slot, ITexture texture)
         {
-            if ((uint)slot >= (uint)boundTextures.Length)
+            if (slot >= boundTextures.Length)
                 throw new ArgumentOutOfRangeException(nameof(slot), $"Слот должен быть от 0 до {boundTextures.Length - 1}");
 
             boundTextures[slot] = (D3D11Texture)texture;
@@ -39,7 +39,7 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetSampler(int slot, SamplerStateDescription sampler)
         {
-            if ((uint)slot >= (uint)boundSamplers.Length)
+            if (slot >= boundSamplers.Length)
                 throw new ArgumentOutOfRangeException(nameof(slot), $"Слот семплера должен быть от 0 до {boundSamplers.Length - 1}");
 
             boundSamplers[slot] = sampler;

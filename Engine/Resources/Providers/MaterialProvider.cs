@@ -1,7 +1,6 @@
 ﻿using Core.Resources;
 using Core.Resources.Data.Materials;
 using Core.Resources.Loaders;
-using Engine.Events;
 
 namespace Engine.Resources.Providers
 {
@@ -15,10 +14,7 @@ namespace Engine.Resources.Providers
                 return null;
 
             if (cache.TryGetValue(key, out var cached))
-            {
-                SystemEventService.Instance.Message($"Ресурс '{key}' загружен из кэша", EventCategory.Resources, "MaterialProvider.LoadResource");
                 return cached;
-            }
 
             var path = Path.Combine(basePath, key);
             var data = jsonLoader.LoadText<MaterialData>(path);
@@ -26,8 +22,6 @@ namespace Engine.Resources.Providers
             var material = new Material(key, data);
 
             cache[key] = material;
-
-            SystemEventService.Instance.Message($"Ресурс '{key}' загружен с устройства", EventCategory.Resources, "MaterialProvider.LoadResource");
 
             return material;
         }
@@ -59,27 +53,9 @@ namespace Engine.Resources.Providers
             return true;
         }
 
-        public void AddResource(string key, Material data)
-        {
-            if (HasResource(key))
-                return;
-
-            cache.Add(key, data);
-        }
-
-        public void UnloadResource(string key)
-        {
-            cache.Remove(key);
-        }
-
-        public bool HasResource(string key)
-        {
-            return cache.ContainsKey(key);
-        }
-
-        public void UnloadResources()
-        {
-            cache.Clear();
-        }
+        public void AddResource(string key, Material data) => cache.TryAdd(key, data);
+        public void UnloadResource(string key) => cache.Remove(key);
+        public bool HasResource(string key) => cache.ContainsKey(key);
+        public void UnloadResources() => cache.Clear();
     }
 }

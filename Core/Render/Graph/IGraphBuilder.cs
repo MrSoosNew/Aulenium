@@ -10,6 +10,10 @@ namespace Core.Render.Graph
         public TextureHandle GetExternalTexture(string name);
         public TextureHandle Read(TextureHandle handle);
         public TextureHandle Write(TextureHandle handle);
+        public TextureHandle ReadDepthTarget();
+        public TextureHandle WriteDepthTarget();
+        public TextureHandle ReadMainTarget();
+        public TextureHandle WriteMainTarget();
         public void NeverCull();
     }
 }

@@ -1,4 +1,4 @@
-﻿using Content.ECS.Components;
+﻿using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -8,7 +8,7 @@ using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class PointLightCollector(string defaultShaderKey = "light_point.json") : IFrameCommandCollector
+    public class PointLightCollector(string defaultShaderKey = "light_point.shdr") : IFrameCommandCollector
     {
         public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
         {

@@ -11,8 +11,11 @@ cbuffer LightConstants : register(b0)
     float3 CameraPosition;
     float LightIntensity;
     
+    float3 LightPosition;
+    float LightRange;
+    
     float3 LightColor;
-    float Padding1;
+    float Padding;
 };
 
 struct PS_INPUT
@@ -31,11 +34,29 @@ static const float PI = 3.14159265f;
 static const float INV_PI = 0.318309886f;
 static const float EPS = 1e-5;
 
+float3 ReconstructWorldPosition(float2 uv, float depth)
+{
+    float ndcX = uv.x * 2.0 - 1.0;
+    float ndcY = 1.0 - uv.y * 2.0;
+    float4 clipPos = float4(ndcX, ndcY, depth, 1.0);
+    float4 worldPos = mul(InverseViewProjection, clipPos);
+    
+    return worldPos.xyz / worldPos.w;
+}
+
 float4 PS_Main(PS_INPUT input) : SV_TARGET
 {
     float depth = DepthBuffer.Sample(samplerState, input.UV).r;
     
     if (depth >= 0.9999)
+        return float4(0.0, 0.0, 0.0, 0.0);
+        
+    float3 worldPos = ReconstructWorldPosition(input.UV, depth);
+        
+    float3 toLight = LightPosition - worldPos;
+    float distance = length(toLight);
+    
+    if (distance > LightRange)
         return float4(0.0, 0.0, 0.0, 0.0);
 
     float3 albedo = GBufferAlbedo.Sample(samplerState, input.UV).rgb;    

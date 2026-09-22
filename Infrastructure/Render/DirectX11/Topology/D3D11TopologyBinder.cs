@@ -12,7 +12,8 @@ namespace Infrastructure.Render.DirectX11.Topology
         public void Bind(RenderPrimitiveTopology topology)
         {
             var dxTopology = D3D11PrimitiveTopologyAdapter.ToD3D11PrimitiveTopology(topology);
-            if (activeTopology == dxTopology) return;
+            if (activeTopology == dxTopology) 
+                return;
 
             context.IASetPrimitiveTopology(dxTopology);
             activeTopology = dxTopology;

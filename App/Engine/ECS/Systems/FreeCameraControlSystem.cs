@@ -1,6 +1,6 @@
 ﻿using App.Engine.ECS.Components;
 using App.Engine.Inputs;
-using Content.ECS.Components;
+using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.ECS.Systems;
 using Math.Quaternions;
@@ -31,8 +31,11 @@ namespace App.Engine.ECS.Systems
                 var forward = transform.Rotation.Forward;
                 var right = transform.Rotation.Right;
 
-                if (forward.LengthSquared() > 0f) forward = forward.Normalized();
-                if (right.LengthSquared() > 0f) right = right.Normalized();
+                if (forward.LengthSquared() > 0f) 
+                    forward = forward.Normalized();
+
+                if (right.LengthSquared() > 0f) 
+                    right = right.Normalized();
 
                 Vector3 moveDirection = inputReader.GetMovementDirection();
 

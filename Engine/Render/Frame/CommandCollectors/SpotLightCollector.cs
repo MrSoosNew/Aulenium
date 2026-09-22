@@ -1,4 +1,4 @@
-﻿using Content.ECS.Components;
+﻿using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -8,7 +8,7 @@ using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class SpotLightCollector(string defaultShaderKey = "light_spot.json") : IFrameCommandCollector
+    public class SpotLightCollector(string defaultShaderKey = "light_spot.shdr") : IFrameCommandCollector
     {
         public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
         {

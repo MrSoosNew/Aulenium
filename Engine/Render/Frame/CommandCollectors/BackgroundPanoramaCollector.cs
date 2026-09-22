@@ -1,4 +1,4 @@
-﻿using Content.ECS.Components;
+﻿using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -9,7 +9,7 @@ using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class BackgroundPanoramaCollector(string defaultMaterialKey = "background_panorama_material.json", string defaultShaderKey = "background_panorama.json") : IFrameCommandCollector
+    public class BackgroundPanoramaCollector(string defaultMaterialKey = "background_panorama.mat", string defaultShaderKey = "background_panorama.shdr") : IFrameCommandCollector
     {
         public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
         {

@@ -2,7 +2,6 @@
 using Core.Render.Data.Textures;
 using Core.Render.Frame;
 using Core.Render.Graph;
-using Engine.Events;
 
 namespace Engine.Render.Graph
 {
@@ -24,6 +23,11 @@ namespace Engine.Render.Graph
 
         public void AddPass(IGraphPass pass)
         {
+            ArgumentNullException.ThrowIfNull(pass);
+
+            if (passes.Any(p => p.Name == pass.Name))
+                throw new InvalidOperationException($"Пасс с именем '{pass.Name}' уже добавлен в граф");
+
             if (!passes.Contains(pass))
             {
                 passes.Add(pass);
@@ -91,6 +95,9 @@ namespace Engine.Render.Graph
 
         public TextureHandle CreateTransientTexture(string name, in TextureDescription description)
         {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Имя ресурса не может быть пустым", nameof(name));
+
             if (namedResourceHandles.TryGetValue(name, out var handle))
             {
                 if (externalHandles.Contains(handle))
@@ -110,6 +117,9 @@ namespace Engine.Render.Graph
         public TextureHandle ImportExternalTexture(string name, ITexture externalTexture)
         {
             ArgumentNullException.ThrowIfNull(externalTexture);
+
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Имя ресурса не может быть пустым", nameof(name));
 
             if (namedResourceHandles.TryGetValue(name, out var existingHandle))
             {
@@ -151,12 +161,7 @@ namespace Engine.Render.Graph
 
         private void Compile()
         {
-            SystemEventService.Instance.Message("Компиляция графа рендера", EventCategory.Rendering, "RenderGraph.Compile");
-
             ResetGraphState();
-
-            nextHandleId = 0;
-
             RegisterSystemResources();
 
             var rawNodes = new List<GraphNode>();
@@ -313,7 +318,7 @@ namespace Engine.Render.Graph
         private TextureDescription GetResourceDescription(TextureHandle handle)
         {
             if (!resourceDescriptions.TryGetValue(handle, out var description) || !description.HasValue)
-                throw new InvalidOperationException($"Transient resource '{handle}' не имеет описания");
+                throw new InvalidOperationException($"Transient resource '{handle.Id}' не имеет описания");
 
             return description.Value;
         }
@@ -352,6 +357,7 @@ namespace Engine.Render.Graph
 
         private void ResetGraphState()
         {
+            nextHandleId = 0;
             namedResourceHandles.Clear();
             resourceDescriptions.Clear();
             physicalResources.Clear();

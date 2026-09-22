@@ -180,7 +180,8 @@ float4 PS_Main(PS_INPUT input) : SV_TARGET
 
     float3 lightDir = toLight / max(distance, EPS);
     float distAttenuation = saturate(1.0 - (distance / LightRange));
-    float cosAngle = dot(LightDirection, lightDir);
+    
+    float cosAngle = dot(LightDirection, -lightDir);
     float spotFactor = smoothstep(OuterAngleCos, InnerAngleCos, cosAngle);
     
     float totalAttenuation = distAttenuation * spotFactor;

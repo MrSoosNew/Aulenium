@@ -31,7 +31,7 @@ namespace Infrastructure.Resources.Adapters
                 TextureFormat.Rgba32 => ConvertToRgba32(image, width, height),
                 TextureFormat.Bgra32 => ConvertToBgra32(image, width, height),
                 TextureFormat.Rgba16_Float => ConvertToRgba16Float(image, width, height),
-                _ => throw new NotSupportedException($"[ImageSharpAdapter] Формат {targetFormat} не поддерживается для авто-конвертации из CPU изображения.")
+                _ => throw new NotSupportedException($"Формат {targetFormat} не поддерживается для авто-конвертации из CPU изображения")
             };
         }
 
@@ -79,12 +79,7 @@ namespace Infrastructure.Resources.Adapters
                     for (int x = 0; x < row.Length; x++)
                     {
                         ref var pixel = ref row[x];
-                        halfPixels[rowOffset + x] = new Half4(
-                            (Half)pixel.R,
-                            (Half)pixel.G,
-                            (Half)pixel.B,
-                            (Half)pixel.A
-                        );
+                        halfPixels[rowOffset + x] = new Half4((Half)pixel.R, (Half)pixel.G, (Half)pixel.B, (Half)pixel.A);
                     }
                 }
             });

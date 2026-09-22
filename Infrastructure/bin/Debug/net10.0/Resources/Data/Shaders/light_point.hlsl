@@ -10,10 +10,13 @@ SamplerComparisonState ShadowSampler : register(s1);
 cbuffer LightConstants : register(b0)
 {
     matrix InverseViewProjection;
+    
     float3 CameraPosition;
     float LightIntensity;
+    
     float3 LightPosition;
     float LightRange;
+    
     float3 LightColor;
     int ShadowAtlasIndex;
 };

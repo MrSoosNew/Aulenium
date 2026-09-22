@@ -1,0 +1,313 @@
+{
+  "Name": "main.wld",
+  "Entities": [
+    {
+      "Components": [
+        {
+          "Type": "MeshRenderer",
+          "Data": {
+            "MeshKey": "cube.mesh"
+          }
+        },
+        {
+          "Type": "MaterialRenderer",
+          "Data": {
+            "MaterialKey": "mesh_medium.mat"
+          }
+        },
+        {
+          "Type": "ShaderRenderer",
+          "Data": {
+            "ShaderKey": "basic.shdr"
+          }
+        },
+        {
+          "Type": "ShadowCaster",
+          "Data": {}
+        },
+        {
+          "Type": "Transform",
+          "Data": {
+            "Position": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0
+            },
+            "Rotation": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 1.0,
+              "Forward": {
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 1.0
+              },
+              "Right": {
+                "X": 1.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "Up": {
+                "X": 0.0,
+                "Y": 1.0,
+                "Z": 0.0
+              }
+            },
+            "Scale": {
+              "X": 10.0,
+              "Y": 0.5,
+              "Z": 10.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Components": [
+        {
+          "Type": "MeshRenderer",
+          "Data": {
+            "MeshKey": "cube.mesh"
+          }
+        },
+        {
+          "Type": "MaterialRenderer",
+          "Data": {
+            "MaterialKey": "mesh_rough.mat"
+          }
+        },
+        {
+          "Type": "ShaderRenderer",
+          "Data": {
+            "ShaderKey": "basic.shdr"
+          }
+        },
+        {
+          "Type": "ShadowCaster",
+          "Data": {}
+        },
+        {
+          "Type": "Transform",
+          "Data": {
+            "Position": {
+              "X": 5.0,
+              "Y": 1.0,
+              "Z": 5.0
+            },
+            "Rotation": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 1.0,
+              "Forward": {
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 1.0
+              },
+              "Right": {
+                "X": 1.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "Up": {
+                "X": 0.0,
+                "Y": 1.0,
+                "Z": 0.0
+              }
+            },
+            "Scale": {
+              "X": 1.0,
+              "Y": 2.0,
+              "Z": 1.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Components": [
+        {
+          "Type": "AmbientLight",
+          "Data": {
+            "Color": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0
+            },
+            "Intensity": 1.0,
+            "Range": 100.0
+          }
+        },
+        {
+          "Type": "ShaderRenderer",
+          "Data": {
+            "ShaderKey": "light_ambient.shdr"
+          }
+        },
+        {
+          "Type": "Transform",
+          "Data": {
+            "Position": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0
+            },
+            "Rotation": {
+              "X": 0.0,
+              "Y": 0.707,
+              "Z": 0.0,
+              "W": 0.707,
+              "Forward": {
+                "X": 1.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "Right": {
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": -1.0
+              },
+              "Up": {
+                "X": 0.0,
+                "Y": 1.0,
+                "Z": 0.0
+              }
+            },
+            "Scale": {
+              "X": 1.0,
+              "Y": 1.0,
+              "Z": 1.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Components": [
+        {
+          "Type": "CameraController",
+          "Data": {
+            "Sensitivity": 0.005,
+            "MoveSpeed": 5.0,
+            "BoostMultiplier": 2.0,
+            "MaxPitch": 89.0,
+            "CurrentYaw": -4.3599596,
+            "CurrentPitch": 0.27003744
+          }
+        },
+        {
+          "Type": "FreeCamera",
+          "Data": {}
+        },
+        {
+          "Type": "Camera",
+          "Data": {
+            "Fov": 90.0,
+            "NearPlane": 0.1,
+            "FarPlane": 100.0
+          }
+        },
+        {
+          "Type": "ActiveCamera",
+          "Data": {}
+        },
+        {
+          "Type": "Transform",
+          "Data": {
+            "Position": {
+              "X": -0.72285205,
+              "Y": 1.4865795,
+              "Z": 5.027299
+            },
+            "Rotation": {
+              "X": -0.077022925,
+              "Y": -0.81265146,
+              "Z": 0.11039482,
+              "W": -0.5669903,
+              "Forward": {
+                "X": 0.9045253,
+                "Y": -0.26676756,
+                "Z": -0.33266994
+              },
+              "Right": {
+                "X": -0.3451789,
+                "Y": -7.450581E-09,
+                "Z": -0.938537
+              },
+              "Up": {
+                "X": 0.25037122,
+                "Y": 0.96376103,
+                "Z": -0.09208252
+              }
+            },
+            "Scale": {
+              "X": 1.0,
+              "Y": 1.0,
+              "Z": 1.0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Components": [
+        {
+          "Type": "MaterialRenderer",
+          "Data": {
+            "MaterialKey": "background_panorama.mat"
+          }
+        },
+        {
+          "Type": "ShaderRenderer",
+          "Data": {
+            "ShaderKey": "background_panorama.shdr"
+          }
+        },
+        {
+          "Type": "BackgroundPanoramaRenderer",
+          "Data": {
+            "Range": 100.0
+          }
+        },
+        {
+          "Type": "Transform",
+          "Data": {
+            "Position": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0
+            },
+            "Rotation": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 1.0,
+              "Forward": {
+                "X": 0.0,
+                "Y": 0.0,
+                "Z": 1.0
+              },
+              "Right": {
+                "X": 1.0,
+                "Y": 0.0,
+                "Z": 0.0
+              },
+              "Up": {
+                "X": 0.0,
+                "Y": 1.0,
+                "Z": 0.0
+              }
+            },
+            "Scale": {
+              "X": 1.0,
+              "Y": 1.0,
+              "Z": 1.0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

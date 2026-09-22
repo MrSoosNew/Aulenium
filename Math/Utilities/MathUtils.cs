@@ -12,12 +12,28 @@
         public const float RadToDeg = 57.2957795f;
 
         public static float Min(float a, float b) => a < b ? a : b;
+        public static int Min(int a, int b) => a < b ? a : b;
+        public static uint Min(uint a, uint b) => a < b ? a : b;
         public static float Max(float a, float b) => a > b ? a : b;
+        public static int Max(int a, int b) => a > b ? a : b;
+        public static uint Max(uint a, uint b) => a > b ? a : b;
         public static float Clamp(float value, float min, float max)
         {
-            if (value < min) return min;
+            if (value < min) 
+                return min;
 
-            if (value > max) return max;
+            if (value > max) 
+                return max;
+
+            return value;
+        }
+        public static byte Clamp(byte value, byte min, byte max)
+        {
+            if (value < min)
+                return min;
+
+            if (value > max)
+                return max;
 
             return value;
         }
@@ -41,11 +57,16 @@
         public static float Tan(float angle) => MathF.Tan(angle);
         public static float Acos(float value) => MathF.Acos(value);
         public static float Asin(float value) => MathF.Asin(value);
+        public static float Atan(float value) => MathF.Atan(value);
         public static float Atan2(float y, float x) => MathF.Atan2(y, x);
+        public static float Sign(float value) => MathF.Sign(value);
         public static float Sqrt(float value) => MathF.Sqrt(value);
         public static float Pow(float value, float power) => MathF.Pow(value, power);
         public static float Abs(float value) => MathF.Abs(value);
         public static float Floor(float value) => MathF.Floor(value);
         public static float Log(float value) => (float)MathF.Log(value);
+        public static float Log(float value, float basis) => (float)MathF.Log(value, basis);
+        public static float Ceiling(float value) => MathF.Ceiling(value);
+        public static float Round(float value) => MathF.Round(value);
     }
 }

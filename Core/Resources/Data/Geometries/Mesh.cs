@@ -41,8 +41,8 @@ namespace Core.Resources.Data.Geometries
 
     public class Mesh(string key, MeshData data, MeshMetaData metaData) : IResource
     {
-        public string Key { get; set; } = key;
-        public MeshData Data { get; set; } = data;
-        public MeshMetaData MetaData { get; set; } = metaData;
+        public string Key => key;
+        public MeshData Data => data;
+        public MeshMetaData MetaData => metaData;
     }
 }

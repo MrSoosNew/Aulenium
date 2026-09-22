@@ -213,24 +213,18 @@ namespace Math.Matrix
             );
         }
 
-        public static Matrix4x4 CreateOrthographic(float width, float height, float near, float far)
-        {
-            float m11 = 2f / width;
-            float m22 = 2f / height;
-            float m33 = 1f / (near - far);
-            float m34 = near / (near - far);
-
-            return new(m11, 0, 0, 0, 0, m22, 0, 0, 0, 0, m33, 0, 0, 0, m34, 1);
-        }
-
         public static Matrix4x4 CreateOrthographic(float left, float right, float bottom, float top, float near, float far)
         {
-            float m11 = 2f / (right - left);
-            float m22 = 2f / (top - bottom);
-            float m33 = 1f / (far - near);
-            float m14 = -(right + left) / (right - left);
-            float m24 = -(top + bottom) / (top - bottom);
-            float m34 = -near / (far - near);
+            float width = right - left;
+            float height = top - bottom;
+            float distance = far - near;
+
+            float m11 = 2f / width;
+            float m22 = 2f / height;
+            float m33 = 1f / distance;
+            float m14 = -(right + left) / width;
+            float m24 = -(top + bottom) / height;
+            float m34 = -near / distance;
 
             return new(m11, 0, 0, 0, 0, m22, 0, 0, 0, 0, m33, 0, m14, m24, m34, 1);
         }

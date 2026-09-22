@@ -3,10 +3,9 @@ using Core.Render.Data.Materials;
 using Core.Render.Data.Meshes;
 using Core.Render.Data.Shaders;
 using Core.Resources.Data.Environments;
-using Core.Resources.Data.Geometries;
 using Core.Resources.Data.Lights;
-using Core.Resources.Data.Shaders;
 using Math.Matrix;
+using Math.Vectors;
 
 namespace Core.Render.Frame
 {
@@ -105,12 +104,25 @@ namespace Core.Render.Frame
         public readonly IBuffer VertexBuffer;
         public readonly IShaderProgram Shader;
         public readonly DirectionalLightData Light;
+        public readonly Matrix4x4[] CascadeViewProjections;
+        public readonly Vector4 CascadeSplitDepths;
+        public readonly float SplitLambda;
 
-        public DirectionalLightCommand(IBuffer vertexBuffer, IShaderProgram shader, DirectionalLightData light)
+        public DirectionalLightCommand(
+            IBuffer vertexBuffer, 
+            IShaderProgram shader,
+            DirectionalLightData light, 
+            Matrix4x4[] cascadeViewProjections = null, 
+            Vector4 cascadeSplitDepths = default,
+            float splitLambda = 0.4f)
         {
             VertexBuffer = vertexBuffer;
             Shader = shader;
             Light = light;
+
+            CascadeViewProjections = cascadeViewProjections;
+            CascadeSplitDepths = cascadeSplitDepths;
+            SplitLambda = splitLambda;
         }
     }
 

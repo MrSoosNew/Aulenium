@@ -2,6 +2,6 @@
 {
     public interface IResource
     {
-        string Key { get; }
+        public string Key { get; }
     }
 }

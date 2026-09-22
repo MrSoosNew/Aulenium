@@ -10,7 +10,7 @@
 
     public class Audio(string key, AudioData data) : IResource
     {
-        public string Key { get; set; } = key;
-        public AudioData Data { get; set; } = data;
+        public string Key => key;
+        public AudioData Data => data;
     }
 }

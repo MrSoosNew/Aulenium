@@ -9,7 +9,7 @@ namespace Engine.Render.Graph
             if (nodes == null || nodes.Count == 0)
                 return [];
 
-            var context = new SortContext(nodes);
+            var context = new GraphSortContext(nodes);
 
             return context.Execute();
         }

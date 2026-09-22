@@ -77,10 +77,8 @@ namespace Core.Render.Data.Textures
             return this with 
             { 
                 Size = new TextureSize(
-                    TextureSizeMode.Absolute, 
-                    1f, 1f, 
-                    (int)MathUtils.Max(1, w), 
-                    (int)MathUtils.Max(1, h)) 
+                    TextureSizeMode.Absolute, 1f, 1f, 
+                    MathUtils.Max(1, w), MathUtils.Max(1, h)) 
             };
         }
     }

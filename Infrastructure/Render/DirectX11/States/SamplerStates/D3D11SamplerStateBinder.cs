@@ -13,15 +13,17 @@ namespace Infrastructure.Render.DirectX11.States.SamplerStates
         public void Bind(D3D11ShaderProgram shader)
         {
             var descriptions = shader.GetBoundSamplersDescriptions();
-            if (descriptions.IsEmpty) return;
+            if (descriptions.IsEmpty) 
+                return;
 
             int maxSlot = 0;
             for (int slot = 0; slot < descriptions.Length; slot++)
             {
-                if (!descriptions[slot].HasValue) continue;
+                if (!descriptions[slot].HasValue) 
+                    continue;
 
                 samplerStatesSlot[slot] = samplerStateService.GetStates(descriptions[slot].Value).State;
-                maxSlot = (int)MathUtils.Max(maxSlot, slot + 1);
+                maxSlot = MathUtils.Max(maxSlot, slot + 1);
             }
 
             if (maxSlot > 0)

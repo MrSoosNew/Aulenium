@@ -9,9 +9,14 @@ namespace Infrastructure.Render.DirectX11.Adapters
         {
             BindFlags result = BindFlags.None;
 
-            if (flags.HasFlag(TextureBindFlags.ShaderResource)) result |= BindFlags.ShaderResource;
-            if (flags.HasFlag(TextureBindFlags.RenderTarget)) result |= BindFlags.RenderTarget;
-            if (flags.HasFlag(TextureBindFlags.DepthStencil)) result |= BindFlags.DepthStencil;
+            if (flags.HasFlag(TextureBindFlags.ShaderResource)) 
+                result |= BindFlags.ShaderResource;
+
+            if (flags.HasFlag(TextureBindFlags.RenderTarget)) 
+                result |= BindFlags.RenderTarget;
+
+            if (flags.HasFlag(TextureBindFlags.DepthStencil)) 
+                result |= BindFlags.DepthStencil;
 
             return result;
         }

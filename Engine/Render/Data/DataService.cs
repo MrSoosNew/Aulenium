@@ -1,5 +1,4 @@
-﻿using Core.Render;
-using Core.Render.Data;
+﻿using Core.Render.Data;
 using Core.Render.Data.Buffers;
 using Core.Render.Data.Materials;
 using Core.Render.Data.Meshes;

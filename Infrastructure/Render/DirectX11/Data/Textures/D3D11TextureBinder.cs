@@ -1,5 +1,4 @@
-﻿using Infrastructure.Render.DirectX11.Data.Materials;
-using Infrastructure.Render.DirectX11.Data.Shaders;
+﻿using Infrastructure.Render.DirectX11.Data.Shaders;
 using Math.Utilities;
 using Vortice.Direct3D11;
 
@@ -22,7 +21,7 @@ namespace Infrastructure.Render.DirectX11.Data.Textures
                         continue;
 
                     textureSlotCache[slot] = (boundTextures[slot] as D3D11Texture).ShaderResourceView;
-                    maxSlot = (int)MathUtils.Max(maxSlot, slot + 1);
+                    maxSlot = MathUtils.Max(maxSlot, slot + 1);
                 }
             }
 

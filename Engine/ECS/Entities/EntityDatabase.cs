@@ -25,6 +25,13 @@ namespace Engine.ECS.Entities
             return new EntityId(id);
         }
 
+        public IEntityBuilder CreateEntityWithBuilder()
+        {
+            var id = CreateEntity();
+
+            return new EntityBuilder(id, this);
+        }
+
         public void DestroyEntity(EntityId entityId)
         {
             EnsureValidEntity(entityId);
@@ -200,7 +207,7 @@ namespace Engine.ECS.Entities
         {
             if (requiredTypeId >= poolStorage.Length)
             {
-                int newCapacity = (int)MathUtils.Max(requiredTypeId + 1, poolStorage.Length * 2);
+                int newCapacity = MathUtils.Max(requiredTypeId + 1, poolStorage.Length * 2);
                 Array.Resize(ref poolStorage, newCapacity);
             }
         }

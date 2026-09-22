@@ -38,7 +38,7 @@
             // 
             button_ok.Dock = DockStyle.Right;
             button_ok.Font = new Font("Consolas", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
-            button_ok.Location = new Point(1109, 10);
+            button_ok.Location = new Point(909, 10);
             button_ok.Name = "button_ok";
             button_ok.Size = new Size(55, 30);
             button_ok.TabIndex = 1;
@@ -50,10 +50,10 @@
             // 
             panel1.Controls.Add(button_ok);
             panel1.Dock = DockStyle.Bottom;
-            panel1.Location = new Point(10, 611);
+            panel1.Location = new Point(10, 411);
             panel1.Name = "panel1";
             panel1.Padding = new Padding(0, 10, 0, 0);
-            panel1.Size = new Size(1164, 40);
+            panel1.Size = new Size(964, 40);
             panel1.TabIndex = 2;
             // 
             // richTextBox_log
@@ -66,7 +66,7 @@
             richTextBox_log.Location = new Point(10, 10);
             richTextBox_log.Name = "richTextBox_log";
             richTextBox_log.ReadOnly = true;
-            richTextBox_log.Size = new Size(1164, 601);
+            richTextBox_log.Size = new Size(964, 401);
             richTextBox_log.TabIndex = 3;
             richTextBox_log.Text = "Ошибка";
             // 
@@ -75,12 +75,12 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.White;
-            ClientSize = new Size(1184, 661);
+            ClientSize = new Size(984, 461);
             Controls.Add(richTextBox_log);
             Controls.Add(panel1);
             DoubleBuffered = true;
-            MaximumSize = new Size(1200, 700);
-            MinimumSize = new Size(1200, 700);
+            MaximumSize = new Size(1000, 500);
+            MinimumSize = new Size(1000, 500);
             Name = "Error";
             Padding = new Padding(10);
             StartPosition = FormStartPosition.CenterScreen;

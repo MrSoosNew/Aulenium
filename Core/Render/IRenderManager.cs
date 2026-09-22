@@ -1,4 +1,5 @@
 ﻿using Core.ECS.Entities;
+using Core.Render.Frame;
 using Core.Render.Graph;
 
 namespace Core.Render
@@ -10,5 +11,6 @@ namespace Core.Render
         public void Render();
         public void Resize(int width, int height);
         public void AddGraphPass(IGraphPass pass);
+        public void AddFrameCollector(IFrameCommandCollector collector);
     }
 }

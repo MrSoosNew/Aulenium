@@ -1,4 +1,4 @@
-﻿using Content.ECS.Components;
+﻿using Core.ECS.Components;
 using Core.ECS.Entities;
 using Core.Render.Data;
 using Core.Render.Frame;
@@ -9,7 +9,7 @@ using Core.Resources.Data.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
-    public class GeometryCollector(string defaultMaterialKey = "mesh_medium_material.json", string defaultShaderKey = "basic.json", string defaultMeshKey = "cube.json") : IFrameCommandCollector
+    public class GeometryCollector(string defaultMaterialKey = "mesh_medium.mat", string defaultShaderKey = "basic.shdr", string defaultMeshKey = "cube.mesh") : IFrameCommandCollector
     {
         public void Collect(
             IEntityDatabase database,

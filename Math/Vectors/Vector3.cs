@@ -16,13 +16,6 @@ namespace Math.Vectors
             Z = z;
         }
 
-        public Vector3(float value)
-        {
-            X = value;
-            Y = value;
-            Z = value;
-        }
-
         public float Length() => MathUtils.Sqrt(LengthSquared());
 
         public float LengthSquared() => X * X + Y * Y + Z * Z;

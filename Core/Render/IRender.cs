@@ -1,6 +1,6 @@
-﻿using Core.Render.Data;
+﻿using Core.Host;
+using Core.Render.Data;
 using Core.Render.Data.Buffers;
-using Core.Render.Data.Materials;
 using Core.Render.Data.Shaders;
 using Core.Render.Data.Textures;
 using Core.Render.Frame;
@@ -15,7 +15,7 @@ namespace Core.Render
         public IFactoryContext FactoryContext { get; }
         public FrameContext FrameContext { get; }
 
-        public void Initialize(IntPtr windowHandle, int width, int height);
+        public void Initialize(IEngineConfigurator config);
         public void Resize(int width, int height);
 
         public void BeginFrame();

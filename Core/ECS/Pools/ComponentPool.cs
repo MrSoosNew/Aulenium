@@ -116,7 +116,7 @@ namespace Core.ECS.Pools
                 return;
 
             int oldSize = entityToIndex.Length;
-            int newSize = (int)MathUtils.Max(entityId + 1, oldSize * 2);
+            int newSize = MathUtils.Max(entityId + 1, oldSize * 2);
 
             Array.Resize(ref entityToIndex, newSize);
             entityToIndex.AsSpan(oldSize, newSize - oldSize).Fill(UnassignedIndex);

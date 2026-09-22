@@ -2,75 +2,132 @@
 {
     public struct StatisticsData
     {
-        public float FPS { get; set; }
-        public float FrameTimeMs { get; set; }
-        public float AverageFrameTimeMs { get; set; }
-        public float MinFrameTimeMs { get; set; }
-        public float MaxFrameTimeMs { get; set; }
+        public long TotalFrames { get; set; }
+        public double TotalTimeSec { get; set; }
+        public float GlobalFps { get; set; }
 
-        public override readonly string ToString()
-        {
-            return $"FPS: {FPS:F1} | Frame: {FrameTimeMs:F2}ms | " +
-                   $"Avg: {AverageFrameTimeMs:F2}ms | " +
-                   $"Min: {MinFrameTimeMs:F2}ms | Max: {MaxFrameTimeMs:F2}ms";
-        }
+        public float FrameTimeMinMs { get; set; }
+        public float FrameTimeMaxMs { get; set; }
+        public float FrameTimeAvgMs { get; set; }
+
+        public float UpdateTimeMinMs { get; set; }
+        public float UpdateTimeMaxMs { get; set; }
+        public float UpdateTimeAvgMs { get; set; }
+
+        public float RenderTimeMinMs { get; set; }
+        public float RenderTimeMaxMs { get; set; }
+        public float RenderTimeAvgMs { get; set; }
+
+        public float SlidingFps { get; set; }
+        public float SlidingFrameTimeAvgMs { get; set; }
+        public float SlidingFrameTimeMinMs { get; set; }
+        public float SlidingFrameTimeMaxMs { get; set; }
     }
-    public class FrameStatistics
+
+    public class FrameStatistics(int slidingWindowSize = 120)
     {
-        private readonly Queue<double> frameTimes = new();
-        private const int MaxSamples = 60;
+        private readonly Queue<double> slidingFrameTimes = new();
 
-        private double lastFrameTime;
-        private double currentFrameTime;
+        private long totalFrames;
+        private double totalTimeSec;
 
-        private float fps;
-        private float frameTimeMs;
-        private float averageFrameTimeMs;
-        private float minFrameTimeMs;
-        private float maxFrameTimeMs;
+        private double frameTimeMean;
+        private double updateTimeMean;
+        private double renderTimeMean;
 
-        public void Update(double currentTime)
+        private double frameTimeMin = double.MaxValue;
+        private double frameTimeMax = double.MinValue;
+        private double updateTimeMin = double.MaxValue;
+        private double updateTimeMax = double.MinValue;
+        private double renderTimeMin = double.MaxValue;
+        private double renderTimeMax = double.MinValue;
+
+        public void Update(double frameTimeSec, double updateTimeSec, double renderTimeSec)
         {
-            if (lastFrameTime == 0)
-            {
-                lastFrameTime = currentTime;
-                return;
-            }
+            totalFrames++;
+            totalTimeSec += frameTimeSec;
 
-            currentFrameTime = currentTime - lastFrameTime;
-            lastFrameTime = currentTime;
+            if (frameTimeSec < frameTimeMin) frameTimeMin = frameTimeSec;
+            if (frameTimeSec > frameTimeMax) frameTimeMax = frameTimeSec;
 
-            frameTimes.Enqueue(currentFrameTime);
-            if (frameTimes.Count > MaxSamples)
-                frameTimes.Dequeue();
+            if (updateTimeSec < updateTimeMin) updateTimeMin = updateTimeSec;
+            if (updateTimeSec > updateTimeMax) updateTimeMax = updateTimeSec;
 
-            double sum = 0;
-            double min = double.MaxValue;
-            double max = double.MinValue;
+            if (renderTimeSec < renderTimeMin) renderTimeMin = renderTimeSec;
+            if (renderTimeSec > renderTimeMax) renderTimeMax = renderTimeSec;
 
-            foreach (var t in frameTimes)
-            {
-                sum += t;
-                if (t < min) min = t;
-                if (t > max) max = t;
-            }
-            averageFrameTimeMs = (float)((sum / frameTimes.Count) * 1000.0);
-            minFrameTimeMs = (float)(min * 1000.0);
-            maxFrameTimeMs = (float)(max * 1000.0);
-            frameTimeMs = (float)(currentFrameTime * 1000.0);
-            fps = frameTimes.Count > 0 ? (float)(1.0 / (sum / frameTimes.Count)) : 0;
+            frameTimeMean += (frameTimeSec - frameTimeMean) / totalFrames;
+            updateTimeMean += (updateTimeSec - updateTimeMean) / totalFrames;
+            renderTimeMean += (renderTimeSec - renderTimeMean) / totalFrames;
+
+            slidingFrameTimes.Enqueue(frameTimeSec);
+            if (slidingFrameTimes.Count > slidingWindowSize)
+                slidingFrameTimes.Dequeue();
         }
 
         public StatisticsData GetStatistics()
         {
+            double slidingSum = 0;
+            double slidingMin = double.MaxValue;
+            double slidingMax = double.MinValue;
+
+            foreach (var t in slidingFrameTimes)
+            {
+                slidingSum += t;
+
+                if (t < slidingMin) 
+                    slidingMin = t;
+
+                if (t > slidingMax) 
+                    slidingMax = t;
+            }
+
+            int slidingCount = slidingFrameTimes.Count;
+            double slidingAvg = slidingCount > 0 ? slidingSum / slidingCount : 0;
+            float slidingFps = slidingAvg > 0 ? (float)(1.0 / slidingAvg) : 0;
+
             return new StatisticsData
             {
-                AverageFrameTimeMs = averageFrameTimeMs,
-                MinFrameTimeMs = minFrameTimeMs,
-                MaxFrameTimeMs = maxFrameTimeMs,
-                FrameTimeMs = frameTimeMs,
-                FPS = fps,
+                TotalFrames = totalFrames,
+                TotalTimeSec = totalTimeSec,
+                GlobalFps = totalTimeSec > 0 ? (float)(totalFrames / totalTimeSec) : 0,
+
+                FrameTimeMinMs = (float)(frameTimeMin * 1000.0),
+                FrameTimeMaxMs = (float)(frameTimeMax * 1000.0),
+                FrameTimeAvgMs = (float)(frameTimeMean * 1000.0),
+
+                UpdateTimeMinMs = (float)(updateTimeMin * 1000.0),
+                UpdateTimeMaxMs = (float)(updateTimeMax * 1000.0),
+                UpdateTimeAvgMs = (float)(updateTimeMean * 1000.0),
+
+                RenderTimeMinMs = (float)(renderTimeMin * 1000.0),
+                RenderTimeMaxMs = (float)(renderTimeMax * 1000.0),
+                RenderTimeAvgMs = (float)(renderTimeMean * 1000.0),
+
+                SlidingFps = slidingFps,
+                SlidingFrameTimeAvgMs = (float)(slidingAvg * 1000.0),
+                SlidingFrameTimeMinMs = (float)(slidingMin * 1000.0),
+                SlidingFrameTimeMaxMs = (float)(slidingMax * 1000.0),
             };
+        }
+
+        public void Reset()
+        {
+            totalFrames = 0;
+            totalTimeSec = 0;
+
+            frameTimeMean = 0;
+            updateTimeMean = 0;
+            renderTimeMean = 0;
+
+            frameTimeMin = double.MaxValue;
+            frameTimeMax = double.MinValue;
+            updateTimeMin = double.MaxValue;
+            updateTimeMax = double.MinValue;
+            renderTimeMin = double.MaxValue;
+            renderTimeMax = double.MinValue;
+
+            slidingFrameTimes.Clear();
         }
     }
 }

@@ -55,5 +55,8 @@ namespace Math.Color
         {
             return new ColorHDR(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
         }
+
+        public static ColorHDR operator * (float s, ColorHDR a) => new(a.R * s, a.G * s, a.B * s, a.A * s);
+        public static ColorHDR operator * (ColorHDR a, float s) => new(a.R * s, a.G * s, a.B * s, a.A * s);
     }
 }

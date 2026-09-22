@@ -1,5 +1,4 @@
-﻿using Core.Render.Data.Buffers;
-using Core.Render.Data.Shaders;
+﻿using Core.Render.Data.Shaders;
 using Core.Resources.Data.Shaders;
 using Infrastructure.Render.DirectX11.Data.Buffers;
 using Infrastructure.Render.DirectX11.Data.Shaders.Processors;

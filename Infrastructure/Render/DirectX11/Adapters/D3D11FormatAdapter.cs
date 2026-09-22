@@ -46,7 +46,6 @@ namespace Infrastructure.Render.DirectX11.Adapters
             return format switch
             {
                 TextureFormat.R8 => (uint)width * 1,
-
                 TextureFormat.Rgba32 or
                 TextureFormat.Bgra32 or
                 TextureFormat.Depth24Stencil8 or

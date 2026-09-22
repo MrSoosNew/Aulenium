@@ -83,9 +83,11 @@ namespace Infrastructure.Render.DirectX11.Data.Buffers
             if (data == null || data.Length == 0)
                 return buffer;
 
-            var dataBox = context.Map((buffer as D3D11Buffer).Buffer, 0, MapMode.WriteDiscard, MapFlags.None);
+            var d3d11Buffer = buffer as D3D11Buffer;
+
+            var dataBox = context.Map(d3d11Buffer.Buffer, 0, MapMode.WriteDiscard, MapFlags.None);
             Marshal.Copy(data, 0, dataBox.DataPointer, data.Length);
-            context.Unmap((buffer as D3D11Buffer).Buffer, 0);
+            context.Unmap(d3d11Buffer.Buffer, 0);
 
             return buffer;
         }

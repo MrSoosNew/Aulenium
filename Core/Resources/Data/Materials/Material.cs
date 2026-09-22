@@ -24,7 +24,7 @@ namespace Core.Resources.Data.Materials
 
     public class Material(string key, MaterialData data) : IResource
     {
-        public string Key { get; set; } = key;
-        public MaterialData Data { get; set; } = data;
+        public string Key => key;
+        public MaterialData Data => data;
     }
 }

@@ -1,4 +1,5 @@
-﻿using Core.Render;
+﻿using Core.Host;
+using Core.Render;
 using Core.Render.Data;
 using Core.Render.Data.Buffers;
 using Core.Render.Data.Shaders;
@@ -6,7 +7,7 @@ using Core.Render.Data.Textures;
 using Core.Render.Frame;
 using Core.Render.States.RenderStates;
 using Core.Resources.Data.Geometries;
-using Engine.Events;
+using Core.Resources.Loaders;
 using Infrastructure.Render.DirectX11.Data;
 using Infrastructure.Render.DirectX11.Data.Buffers;
 using Infrastructure.Render.DirectX11.Data.Shaders;
@@ -28,37 +29,35 @@ namespace Infrastructure.Render.DirectX11
         public IFactoryContext FactoryContext => factoryContext;
         public FrameContext FrameContext => frameContext;
 
-        public void Initialize(IntPtr windowHandle, int width, int height)
+        public void Initialize(IEngineConfigurator config)
         {
-            if (windowHandle == IntPtr.Zero)
-                throw new ArgumentException("windowHandle не может быть IntPtr.Zero", nameof(windowHandle));
+            ArgumentNullException.ThrowIfNull(config);
+
+            var windowHandle = config.Get<nint>(ConfiguratorKeys.WindowHandle);
+            var width = config.Get(ConfiguratorKeys.Width, 1920);
+            var height = config.Get(ConfiguratorKeys.Height, 1080);
+            var textLoader = config.Get<ITextLoader>(ConfiguratorKeys.TextLoader);
+
+            if (windowHandle == nint.Zero)
+                throw new ArgumentException("WindowHandle не может быть Zero");
+
             if (width <= 0 || height <= 0)
-                throw new ArgumentException("Ширина и высота должны быть больше 0");
+                throw new ArgumentException("Размеры окна должны быть положительными");
 
-            try
-            {
-                SystemEventService.Instance.Message($"Инициализация D3D11 {width}x{height}", EventCategory.Rendering, "D3D11Renderer.Initialize");
+            device = new D3D11Device(windowHandle, width, height, textLoader);
 
-                device = new D3D11Device(windowHandle, width, height);
+            factoryContext = new D3D11FactoryContext(device);
+            frameContext = new FrameContext();
 
-                factoryContext = new D3D11FactoryContext(device);
-                frameContext = new FrameContext();
+            stateService = new D3D11RenderStateService(device.Context, factoryContext);
+            targetService = new D3D11TargetService(device.Context);
+            drawService = new D3D11DrawService(device.Context, device.BufferFactory, device.SamplerFactory);
 
-                stateService = new D3D11RenderStateService(device.Context, factoryContext);
-                targetService = new D3D11TargetService(device.Context);
-                drawService = new D3D11DrawService(device.Context, device.BufferFactory, device.SamplerFactory);
+            SetViewport(0, 0, width, height);
+            SetColorAndDepthTargetSlice(device.MainTarget, 0, device.DepthTarget, 0);
 
-                SetViewport(0, 0, width, height);
-                SetColorAndDepthTargetSlice(device.MainTarget, 0, device.DepthTarget, 0);
-
-                ClearColorTargetSlice(device.MainTarget, 0, ColorHDR.Black);
-                ClearDepthTargetSlice(device.DepthTarget, 0, 1);
-            }
-            catch (Exception ex)
-            {
-                SystemEventService.Instance.Critical($"Ошибка инициализации D3D11: {ex.Message}\n{ex.StackTrace}", EventCategory.Rendering, "D3D11Renderer.Initialize");
-                throw;
-            }
+            ClearColorTargetSlice(device.MainTarget, 0, ColorHDR.Black);
+            ClearDepthTargetSlice(device.DepthTarget, 0, 1);
         }
 
         public void BeginFrame() { }

@@ -8,7 +8,8 @@ namespace Infrastructure.Render.DirectX11.Data.Shaders
 
         public void Bind(D3D11ShaderProgram shader)
         {
-            if (activeShader == shader) return;
+            if (activeShader == shader) 
+                return;
 
             context.VSSetShader(shader.VertexShader);
             context.PSSetShader(shader.PixelShader);
