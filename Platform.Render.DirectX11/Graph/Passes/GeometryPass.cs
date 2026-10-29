@@ -79,9 +79,11 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            var camera = renderer.FrameContext.ActiveCamera;
-            if (camera == null)
+            var cameras = frameStorage.GetQueue<CameraCommand>().GetCommands();
+            if (cameras.IsEmpty)
                 return;
+
+            var camera = cameras[0];
 
             pendingTargets[0] = (D3D11Texture)context.GetTexture(albedoHandle);
             pendingTargets[1] = (D3D11Texture)context.GetTexture(normalHandle);
@@ -106,7 +108,7 @@ namespace Platform.Render.DirectX11.Graph.Passes
             }
         }
 
-        private static GeometryShaderConstants GetGeometryConstants(GeometryCommand command, IFrameCamera camera)
+        private static GeometryShaderConstants GetGeometryConstants(GeometryCommand command, CameraCommand camera)
         {
             return new GeometryShaderConstants
             {

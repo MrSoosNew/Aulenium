@@ -1,34 +1,23 @@
-﻿using Core.ECS.Entities;
-using Core.Host;
-using Engine.ECS.Entities;
-using Framework.Host.Plugins;
+﻿using Core.Host;
+using Framework.Host.PluginBuilders;
 
-namespace Framework.Host.Extensions
+namespace Framework.Host.Extensions;
+
+public static class WorldExtensions
 {
-    public static class WorldExtensions
+    public static IEngineBuilder UseWorldPlugin(this IEngineBuilder builder, Action<WorldPluginBuilder> configure = null)
     {
-        public static IEngineBuilder UseWorldPlugin(this IEngineBuilder builder)
-        {
-            return builder.AddPlugin(new WorldPlugin());
-        }
+        var pluginBuilder = new WorldPluginBuilder();
+        configure?.Invoke(pluginBuilder);
+        return builder.AddPluginBuilder(pluginBuilder);
+    }
 
-        public static IEngineBuilder WithDefaultDatabase(this IEngineBuilder builder)
-        {
-            return WithDatabaseFactory(builder, () => new EntityDatabase());
-        }
+    private static IEngineBuilder WithWorldPluginBuilder(this IEngineBuilder builder, Action<WorldPluginBuilder> configure)
+    {
+        if (!builder.TryGetPluginBuilder(out WorldPluginBuilder pluginBuilder))
+            throw new InvalidOperationException("WorldPluginBuilder не добавлен");
 
-        public static IEngineBuilder WithDatabaseFactory(this IEngineBuilder builder, Func<IEntityDatabase> factory)
-        {
-            return builder.WithWorldPlugin(plugin => plugin.SetDatabaseFactory(factory));
-        }
-
-        private static IEngineBuilder WithWorldPlugin(this IEngineBuilder builder, Action<WorldPlugin> configure)
-        {
-            if (!builder.TryGetPlugin(out WorldPlugin plugin))
-                throw new InvalidOperationException("ResourcePlugin не добавлен");
-
-            configure(plugin);
-            return builder;
-        }
+        configure(pluginBuilder);
+        return builder;
     }
 }

@@ -1,6 +1,6 @@
-﻿using Core.ECS.Entities;
+﻿using Core.ECS;
 
-namespace Core.ECS.Components
+namespace Core.Content.ECS.Components
 {
     public struct Hierarchy(EntityId parent, int level) : IComponent
     {

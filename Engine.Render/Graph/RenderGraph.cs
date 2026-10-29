@@ -70,7 +70,6 @@ namespace Engine.Render.Graph
         public void Resize()
         {
             texturePool.Clear();
-
             isDirty = true;
         }
 
@@ -187,8 +186,8 @@ namespace Engine.Render.Graph
 
         private void RegisterSystemResources()
         {
-            ImportExternalTexture(RenderGraphResources.MainTarget, renderer.FrameContext.MainTarget);
-            ImportExternalTexture(RenderGraphResources.DepthTarget, renderer.FrameContext.DepthTarget);
+            ImportExternalTexture(RenderGraphResources.MainTarget, renderer.MainTarget);
+            ImportExternalTexture(RenderGraphResources.DepthTarget, renderer.DepthTarget);
         }
 
         private void ValidateResourceDescriptions()
@@ -285,15 +284,14 @@ namespace Engine.Render.Graph
 
         private void AllocateTexturesForPass(int passIndex)
         {
-            var frameContext = renderer.FrameContext;
-
             foreach (var (handle, lifetime) in resourceLifetimes)
             {
                 if (lifetime.FirstPass != passIndex || externalHandles.Contains(handle))
                     continue;
 
                 var description = GetResourceDescription(handle);
-                var concreteDescription = description.Resolve(frameContext.Width, frameContext.Height);
+                var target = renderer.CurrentTarget ?? renderer.MainTarget;
+                var concreteDescription = description.Resolve(target.Width, target.Height);
 
                 physicalResources[handle] = texturePool.Get(concreteDescription);
             }

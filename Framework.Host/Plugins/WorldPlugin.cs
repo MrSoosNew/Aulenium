@@ -1,152 +1,301 @@
-﻿using Core.ECS.Entities;
+﻿using Core.ECS;
 using Core.Host;
 using Core.Resource;
 using Core.Resource.Environments;
-using Engine.ECS.Entities;
 
-namespace Framework.Host.Plugins
+namespace Framework.Host.Plugins;
+
+public class WorldPlugin : PluginBase
 {
-    public class WorldPlugin : IEnginePlugin
+    private Func<IEntityDatabase> databaseFactory;
+    private readonly Dictionary<string, World> worlds = new(StringComparer.OrdinalIgnoreCase);
+
+    private World activeWorld;
+    private IEngineConfigurator config;
+    private IResourceRegistry resourceService;
+
+    internal WorldPlugin(List<Action<IEngineConfigurator>> configActions) : base(configActions)
     {
-        private readonly Dictionary<string, World> worlds = new(StringComparer.OrdinalIgnoreCase);
-        private World activeWorld;
-        private IEngineConfigurator config;
-        private IResourceService resourceService;
 
-        private Func<IEntityDatabase> databaseFactory = () => new EntityDatabase();
+    }
 
-        public string Name => "World";
+    public override string Name => "World";
 
-        public World ActiveWorld => activeWorld;
-        public IReadOnlyCollection<World> Worlds => worlds.Values;
+    public World ActiveWorld => activeWorld;
+    public IReadOnlyCollection<World> Worlds => worlds.Values;
+    public int WorldCount => worlds.Count;
 
-        public IReadOnlyCollection<string> RequiredServiceKeys =>
-        [
-            ConfiguratorKeys.ResourceService.Key
-        ];
+    public override IReadOnlyCollection<string> RequiredServiceKeys =>
+    [
+        ConfiguratorKeys.ResourceRegistry.Key,
+        ConfiguratorKeys.EntityDatabase.Key
+    ];
 
-        public IReadOnlyCollection<string> ProvidedServiceKeys => [];
+    public override IReadOnlyCollection<string> ProvidedServiceKeys =>
+    [
 
-        public WorldPlugin SetDatabaseFactory(Func<IEntityDatabase> factory)
+    ];
+
+    public override void Initialize(IEngineHost engine)
+    {
+        config = engine.Configurator;
+        resourceService = config.Get(ConfiguratorKeys.ResourceRegistry);
+        databaseFactory = config.Get(ConfiguratorKeys.EntityDatabase);
+    }
+
+    public override void Shutdown()
+    {
+        foreach (var world in worlds.Values)
+            world.Database?.Dispose();
+
+        worlds.Clear();
+        activeWorld = null;
+        config = null;
+        resourceService = null;
+    }
+
+    public World CreateWorld(string key, string name = null)
+    {
+        ValidateKey(key);
+
+        if (worlds.ContainsKey(key))
+            throw new InvalidOperationException($"Мир с ключом '{key}' уже существует");
+
+        name ??= key;
+        var database = databaseFactory();
+        var world = new World(key, name, database);
+
+        if (!SaveWorldInternal(key, world))
+            throw new InvalidOperationException($"Не удалось сохранить мир '{key}'");
+
+        var loadedWorld = LoadWorld(key) ?? throw new InvalidOperationException($"Не удалось загрузить созданный мир '{key}'");
+        activeWorld ??= loadedWorld;
+
+        return loadedWorld;
+    }
+
+    public bool TryCreateWorld(string key, string name, out World world)
+    {
+        world = null;
+
+        if (string.IsNullOrWhiteSpace(key) || worlds.ContainsKey(key))
+            return false;
+
+        try
         {
-            databaseFactory = factory ?? throw new ArgumentNullException(nameof(factory));
-            return this;
+            world = CreateWorld(key, name);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public World LoadWorld(string key)
+    {
+        ValidateKey(key);
+
+        if (TryGetWorld(key, out var existing))
+            return existing;
+
+        var world = resourceService.GetResource<World>(key);
+        if (world == null)
+            return null;
+
+        worlds[world.Key] = world;
+        return world;
+    }
+
+    public bool TryLoadWorld(string key, out World world)
+    {
+        world = LoadWorld(key);
+        return world != null;
+    }
+
+    public World LoadAndSetActiveWorld(string key)
+    {
+        var world = LoadWorld(key);
+        if (world != null)
+            SetActiveWorld(key);
+        return world;
+    }
+
+    public bool SaveWorld(string key, World world = null)
+    {
+        world ??= activeWorld;
+
+        if (world != null && !string.Equals(world.Key, key, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"Ключ '{key}' не совпадает с ключом мира '{world.Key}'");
+
+        return SaveWorldInternal(key, world);
+    }
+
+    public bool SaveWorldAs(string newKey)
+    {
+        ValidateKey(newKey);
+
+        if (activeWorld == null)
+            return false;
+
+        var oldKey = activeWorld.Key;
+
+        if (!SaveWorldInternal(newKey, activeWorld))
+            return false;
+
+        if (!string.Equals(oldKey, newKey, StringComparison.OrdinalIgnoreCase))
+        {
+            worlds.Remove(oldKey);
+            worlds[newKey] = activeWorld;
         }
 
-        public void Configure(IEngineConfigurator config)
+        return true;
+    }
+
+    public bool TrySaveWorld(string key, World world = null)
+    {
+        try
         {
+            return SaveWorld(key, world);
         }
-
-        public void Initialize(IEngineHost engine)
+        catch
         {
-            config = engine.Configurator;
-            resourceService = config.Get(ConfiguratorKeys.ResourceService);
+            return false;
         }
+    }
 
-        public void Shutdown()
+    public bool TrySaveWorldAs(string newKey)
+    {
+        try
         {
-            worlds.Clear();
-            activeWorld = null;
-            config = null;
-            resourceService = null;
+            return SaveWorldAs(newKey);
         }
-
-        public World CreateWorld(string key, string name = null)
+        catch
         {
-            return CreateWorld(key, name, databaseFactory());
+            return false;
         }
+    }
 
-        public World CreateWorld(string key, string name, IEntityDatabase database)
+    private bool SaveWorldInternal(string key, World world)
+    {
+        ValidateKey(key);
+
+        if (world == null)
+            return false;
+
+        try
         {
-            ArgumentNullException.ThrowIfNull(database);
-
-            if (string.IsNullOrWhiteSpace(key))
-                throw new ArgumentException("Ключ мира не может быть пустым", nameof(key));
-
-            if (worlds.ContainsKey(key))
-                throw new InvalidOperationException($"Мир с ключом '{key}' уже существует");
-
-            name ??= key;
-            var world = new World(key, name, database);
-
-            worlds.Add(key, world);
-            activeWorld ??= world;
-
-            return world;
-        }
-
-        public World LoadWorld(string key)
-        {
-            if (string.IsNullOrWhiteSpace(key))
-                throw new ArgumentException("Ключ мира не может быть пустым", nameof(key));
-
-            var world = resourceService.GetResource<World>(key);
-
-            if (world == null)
-                return null;
-
-            if (worlds.TryGetValue(world.Key, out World? value))
-                return value;
-
-            worlds[world.Key] = world;
-            activeWorld ??= world;
-
-            return world;
-        }
-
-        public bool SaveWorld(string key, World world = null)
-        {
-            if (string.IsNullOrWhiteSpace(key))
-                throw new ArgumentException("Ключ мира не может быть пустым", nameof(key));
-
-            world ??= activeWorld;
-
-            if (world == null)
-                return false;
-
             resourceService.SaveResource(key, world);
             return true;
         }
-
-        public bool SetActiveWorld(string key)
+        catch
         {
-            if (!worlds.TryGetValue(key, out var world))
-                return false;
-
-            activeWorld = world;
-            return true;
+            return false;
         }
+    }
 
-        public bool TryGetWorld(string key, out World world)
+    public bool DeleteWorld(string key)
+    {
+        ValidateKey(key);
+
+        UnloadWorldFromMemory(key);
+        return resourceService.TryDeleteResource<World>(key);
+    }
+
+    public bool TryDeleteWorld(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return false;
+
+        try
         {
-            return worlds.TryGetValue(key, out world);
+            return DeleteWorld(key);
         }
-
-        public bool HasWorld(string key)
+        catch
         {
-            return worlds.ContainsKey(key);
+            return false;
         }
+    }
 
-        public bool DestroyWorld(string key)
-        {
-            if (!worlds.TryGetValue(key, out var world))
-                return false;
+    public World? GetWorld(string key)
+    {
+        return worlds.TryGetValue(key, out var world) ? world : null;
+    }
 
-            if (activeWorld == world)
-                activeWorld = null;
+    public bool DestroyWorld(string key)
+    {
+        ValidateKey(key);
+        return UnloadWorldFromMemory(key);
+    }
 
-            worlds.Remove(key);
-            return true;
-        }
+    public bool SetActiveWorld(string key)
+    {
+        ValidateKey(key);
 
-        public void AddSystem(Core.ECS.Systems.ISystem system)
-        {
-            activeWorld?.AddSystem(system);
-        }
+        if (!TryGetWorld(key, out var world))
+            return false;
 
-        public void Update(float deltaTime)
-        {
-            activeWorld?.Update(deltaTime);
-        }
+        activeWorld = world;
+        return true;
+    }
+
+    public bool TryGetWorld(string key, out World world)
+    {
+        return worlds.TryGetValue(key, out world);
+    }
+
+    public bool HasWorld(string key)
+    {
+        return worlds.ContainsKey(key);
+    }
+
+    public IEnumerable<string> GetWorldKeys() => worlds.Keys;
+
+    public void AddSystem(ISystem system)
+    {
+        ArgumentNullException.ThrowIfNull(system);
+        activeWorld?.AddSystem(system);
+    }
+
+    public void AddSystem(string key, ISystem system)
+    {
+        ArgumentNullException.ThrowIfNull(system);
+        ValidateKey(key);
+
+        if (TryGetWorld(key, out var world))
+            world.AddSystem(system);
+    }
+
+    public void Update(float deltaTime)
+    {
+        activeWorld?.Update(deltaTime);
+    }
+
+    public void Update(string key, float deltaTime)
+    {
+        ValidateKey(key);
+
+        if (TryGetWorld(key, out var world))
+            world.Update(deltaTime);
+    }
+
+    private bool UnloadWorldFromMemory(string key)
+    {
+        if (!TryGetWorld(key, out var world))
+            return false;
+
+        world.Database?.Dispose();
+        worlds.Remove(key);
+
+        if (activeWorld == world)
+            activeWorld = null;
+
+        return true;
+    }
+
+    private static void ValidateKey(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            throw new ArgumentException("Ключ мира не может быть пустым", nameof(key));
     }
 }

@@ -1,6 +1,7 @@
-﻿using Core.Math.Vectors;
+﻿using Core.ECS;
+using Core.Math.Vectors;
 
-namespace Core.ECS.Components
+namespace Core.Content.ECS.Components
 {
     public struct Fluid(float density, Vector3 flow, float drag) : IComponent
     {

@@ -22,9 +22,10 @@ namespace Core.Resource.Materials
         }
     }
 
-    public class Material(string key, MaterialData data) : IResource
+    public class Material(string key, MaterialData data, string fullPath = "") : IResource
     {
         public string Key => key;
+        public string FullPath => fullPath;
         public MaterialData Data => data;
     }
 }

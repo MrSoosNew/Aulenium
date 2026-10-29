@@ -51,9 +51,11 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            var camera = renderer.FrameContext.ActiveCamera;
-            if (camera == null)
+            var cameras = frameStorage.GetQueue<CameraCommand>().GetCommands();
+            if (cameras.IsEmpty)
                 return;
+
+            var camera = cameras[0];
 
             var atlasTarget = (D3D11Texture)context.GetTexture(atlasDepthHandle);
 
@@ -63,7 +65,7 @@ namespace Platform.Render.DirectX11.Graph.Passes
             var cmd = lightCommands[0];
             var inverseVP = camera.ViewProjectionMatrix.Inverse();
 
-            var cameraToLight = (cmd.Light.Position - camera.WorldPosition).Length();
+            var cameraToLight = (cmd.Light.Position - camera.Position).Length();
             var maxShadowDistance = cmd.Light.Range + cameraToLight;
 
             var splits = ShadowCascades.CalculateSplitDepths(camera.NearPlane, maxShadowDistance, CascadeCount, cmd.SplitLambda);
@@ -92,17 +94,15 @@ namespace Platform.Render.DirectX11.Graph.Passes
             lightQueue[0] = new DirectionalLightCommand(
                 cmd.VertexBuffer, cmd.Shader, cmd.Light, viewProjections,
                 new Vector4(splits[0], splits[1], splits[2], splits[3]));
-
-            renderer.SetViewport(0, 0, renderer.FrameContext.Width, renderer.FrameContext.Height);
         }
 
         private static Matrix4x4 CalculateViewProjection(
             Matrix4x4 inverseVP, float start, float split, 
-            IFrameCamera camera, Vector3 lightDirection, int index)
+            CameraCommand camera, Vector3 lightDirection, int index)
         {
             var corners = ShadowCascades.GetFrustumSliceCorners(inverseVP, start, split, camera.NearPlane, camera.FarPlane);
 
-            var viewProjection = ShadowCascades.CalculateCascadeViewProjection(corners, camera.WorldPosition, lightDirection, Resolution, index);
+            var viewProjection = ShadowCascades.CalculateCascadeViewProjection(corners, camera.Position, lightDirection, Resolution, index);
 
             return viewProjection;
         }

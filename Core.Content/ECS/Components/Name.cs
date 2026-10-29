@@ -1,4 +1,6 @@
-﻿namespace Core.ECS.Components
+﻿using Core.ECS;
+
+namespace Core.Content.ECS.Components
 {
     public struct Name(string name) : IComponent
     {

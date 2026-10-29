@@ -1,6 +1,7 @@
-﻿using Core.Math.Vectors;
+﻿using Core.ECS;
+using Core.Math.Vectors;
 
-namespace Core.ECS.Components
+namespace Core.Content.ECS.Components
 {
     public struct BoxCollider(Vector3 size, Vector3 center, float margin) : IComponent
     {

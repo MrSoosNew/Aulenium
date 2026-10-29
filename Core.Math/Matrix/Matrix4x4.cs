@@ -1,11 +1,14 @@
 ﻿using Core.Math.Quaternions;
 using Core.Math.Utilities;
 using Core.Math.Vectors;
+using System.Globalization;
 
 namespace Core.Math.Matrix
 {
-    public readonly record struct Matrix4x4
+    public readonly record struct Matrix4x4 : IParsable<Matrix4x4>, IFormattable
     {
+        private static readonly char[] separator = [',', ' ', '\t', '\n', '\r'];
+
         public readonly float M11, M12, M13, M14;
         public readonly float M21, M22, M23, M24;
         public readonly float M31, M32, M33, M34;
@@ -302,6 +305,62 @@ namespace Core.Math.Matrix
             return new(x, y, z, w);
         }
 
-        public override string ToString() => $"[{M11}, {M12}, {M13}, {M14}] [{M21}, {M22}, {M23}, {M24}] [{M31}, {M32}, {M33}, {M34}] [{M41}, {M42}, {M43}, {M44}]";
+        // IFormattable
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            formatProvider ??= CultureInfo.InvariantCulture;
+            return $"[{M11.ToString(format, formatProvider)}, {M12.ToString(format, formatProvider)}, {M13.ToString(format, formatProvider)}, {M14.ToString(format, formatProvider)}] " +
+                   $"[{M21.ToString(format, formatProvider)}, {M22.ToString(format, formatProvider)}, {M23.ToString(format, formatProvider)}, {M24.ToString(format, formatProvider)}] " +
+                   $"[{M31.ToString(format, formatProvider)}, {M32.ToString(format, formatProvider)}, {M33.ToString(format, formatProvider)}, {M34.ToString(format, formatProvider)}] " +
+                   $"[{M41.ToString(format, formatProvider)}, {M42.ToString(format, formatProvider)}, {M43.ToString(format, formatProvider)}, {M44.ToString(format, formatProvider)}]";
+        }
+
+        public override string ToString() => ToString(null, CultureInfo.InvariantCulture);
+
+        // IParseable<Matrix4x4>
+        public static Matrix4x4 Parse(string s, IFormatProvider? provider)
+        {
+            if (TryParse(s, provider, out var result))
+                return result;
+            throw new FormatException($"Cannot parse '{s}' as Matrix4x4");
+        }
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out Matrix4x4 result)
+        {
+            result = Identity;
+
+            if (string.IsNullOrWhiteSpace(s))
+                return false;
+
+            provider ??= CultureInfo.InvariantCulture;
+
+            try
+            {
+                var cleaned = s.Replace("[", " ").Replace("]", " ");
+                var parts = cleaned.Split(separator, StringSplitOptions.RemoveEmptyEntries);
+
+                if (parts.Length != 16)
+                    return false;
+
+                var values = new float[16];
+                for (int i = 0; i < 16; i++)
+                {
+                    if (!float.TryParse(parts[i].Trim(), NumberStyles.Float, provider, out values[i]))
+                        return false;
+                }
+
+                result = new Matrix4x4(
+                    values[0], values[1], values[2], values[3],
+                    values[4], values[5], values[6], values[7],
+                    values[8], values[9], values[10], values[11],
+                    values[12], values[13], values[14], values[15]);
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }

@@ -1,18 +1,18 @@
-﻿using Core.ECS.Components;
-using Core.ECS.Entities;
+﻿using Core.Content.ECS.Components;
+using Core.ECS;
 using Core.Render;
 using Core.Render.Frame;
 using Core.Resource;
-using Core.Resource.Geometries;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
     public class ShadowCasterCollector(string defaultMeshKey = "cube.mesh", string defaultShaderKey = "shadow.shdr") : IFrameCommandCollector
     {
         public void Collect(
-            IEntityDatabase database, 
-            IDataService renderDataService, 
-            IResourceService resourceService, 
+            IRender renderer,
+            IEntityDatabase database,
+            IRenderDataCache renderDataService,
+            IResourceRegistry resourceService,
             FrameStorage frameStorage)
         {
             var shader = renderDataService.GetShaderProgram(defaultShaderKey);
@@ -23,15 +23,7 @@ namespace Engine.Render.Frame.CommandCollectors
                 var trans = database.GetComponent<WorldTransform>(id);
                 var renderMesh = database.GetComponent<MeshRenderer>(id);
 
-                string meshKey = renderMesh.MeshKey;
-
-                if (!resourceService.TryGetResource<Mesh>(meshKey, out _))
-                {
-                    meshKey = defaultMeshKey;
-                    ref var newMesh = ref database.GetComponent<MeshRenderer>(id);
-                    newMesh.MeshKey = meshKey;
-                }
-
+                string meshKey = renderDataService.GetValidMeshKey(renderMesh.MeshKey, defaultMeshKey);
                 var mesh = renderDataService.GetMesh(meshKey);
 
                 queue.Add(new ShadowCasterCommand(mesh, shader, trans.Matrix));

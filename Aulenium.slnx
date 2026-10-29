@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/AppLayer/">
     <Project Path="App.TestApp/App.TestApp.csproj" />
+    <Project Path="App.WorldBuilder/App.WorldEditor.csproj" Id="b68440ff-bcd4-4b3d-abb8-c3dee1a94c54" />
   </Folder>
   <Folder Name="/CoreLayer/">
     <Project Path="Core.Content/Core.Content.csproj" />

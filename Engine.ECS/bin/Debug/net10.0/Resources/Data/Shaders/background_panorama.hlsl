@@ -10,6 +10,7 @@ Texture2D EnvironmentMap : register(t0);
 SamplerState samplerState : register(s0);
 
 static const float PI = 3.14159265359f;
+static const float TWO_PI = PI * 2.0f;
 
 struct VS_INPUT
 {
@@ -25,7 +26,7 @@ struct PS_INPUT
 
 float2 DirectionToEquirectangularUV(float3 dir)
 {
-    float u = 0.5f + (atan2(dir.z, dir.x) / (2.0f * PI));
+    float u = 0.5f + (atan2(dir.z, dir.x) / TWO_PI);
     float v = 0.5f + (asin(clamp(dir.y, -1.0f, 1.0f)) / PI);
     
     return float2(u, v);

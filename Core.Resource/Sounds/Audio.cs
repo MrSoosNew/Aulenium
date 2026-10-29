@@ -8,9 +8,10 @@
         public readonly float Duration;
     }
 
-    public class Audio(string key, AudioData data) : IResource
+    public class Audio(string key, AudioData data, string fullPath = "") : IResource
     {
         public string Key => key;
+        public string FullPath => fullPath;
         public AudioData Data => data;
     }
 }

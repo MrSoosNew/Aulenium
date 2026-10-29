@@ -53,10 +53,6 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            var camera = renderer.FrameContext.ActiveCamera;
-            if (camera == null)
-                return;
-
             var atlasTarget = (D3D11Texture)context.GetTexture(atlasDepthHandle);
 
             renderer.SetDepthStencilState(DefaultRenderState.OpaqueDepth);
@@ -94,8 +90,6 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
                 currentSlot++;
             }
-
-            renderer.SetViewport(0, 0, renderer.FrameContext.Width, renderer.FrameContext.Height);
         }
 
         private static Matrix4x4 CalculateLightViewProjection(SpotLightData light)

@@ -1,6 +1,4 @@
-﻿using Core.ECS.Components;
-using Core.ECS.Entities;
-using Core.ECS.Types;
+﻿using Core.ECS;
 using Core.Resource.Environments;
 using Core.Resource.Loaders;
 
@@ -9,12 +7,12 @@ namespace Engine.ECS.Serializations
     public readonly record struct ComponentData
     {
         public readonly string Type;
-        public readonly object Data;
+        public readonly string Json;
 
-        public ComponentData(string type, object data)
+        public ComponentData(string type, string json)
         {
             Type = type;
-            Data = data;
+            Json = json;
         }
     }
 
@@ -33,64 +31,42 @@ namespace Engine.ECS.Serializations
         public readonly string Name;
         public readonly List<EntityData> Entities;
 
-        public WorldData(List<EntityData> entities, string name = "Untitled")
+        public WorldData(string name, List<EntityData> entities)
         {
             Name = name;
             Entities = entities;
         }
     }
 
-    public class WorldSerializer(IJsonLoader jsonLoader)
+    public sealed class WorldSerializer(IJsonLoader jsonLoader, IComponentNameMap nameMap)
     {
-        private readonly ComponentTypeRegistry registry = new();
-        private bool isInitialized = false;
-
-        public ComponentTypeRegistry Registry => registry;
-
-        private void EnsureInitialized()
-        {
-            if (isInitialized) 
-                return;
-
-            ComponentTypeScanner.ScanInto(registry);
-
-            isInitialized = true;
-        }
-
         public WorldData Serialize(World world)
         {
-            EnsureInitialized();
-
-            var worldData = new WorldData([], world.Key);
+            var entities = new List<EntityData>();
 
             foreach (var entityId in world.Database.GetAllEntities())
             {
                 var components = new List<ComponentData>();
 
-                foreach (var type in registry.GetAllTypes())
+                foreach (var type in world.Database.GetComponentTypes(entityId))
                 {
-                    if (typeof(IRuntimeComponent).IsAssignableFrom(type))
+                    if (!nameMap.TryGetName(type, out var typeName))
                         continue;
 
-                    if (!HasComponent(world.Database, entityId, type))
-                        continue;
+                    var component = world.Database.GetComponent(entityId, type);
+                    var json = jsonLoader.Serialize(component);
 
-                    object component = GetComponent(world.Database, entityId, type);
-                    string typeName = registry.GetName(type);
-
-                    components.Add(new ComponentData(typeName, component));
+                    components.Add(new ComponentData(typeName, json));
                 }
 
-                worldData.Entities.Add(new EntityData(components));
+                entities.Add(new EntityData(components));
             }
 
-            return worldData;
+            return new WorldData(world.Key, entities);
         }
 
         public void Deserialize(World world, WorldData worldData)
         {
-            EnsureInitialized();
-
             world.SetName(worldData.Name);
 
             foreach (var entityData in worldData.Entities)
@@ -99,41 +75,14 @@ namespace Engine.ECS.Serializations
 
                 foreach (var componentData in entityData.Components)
                 {
-                    Type type = registry.Resolve(componentData.Type);
+                    // Пропуск неизвестных компонентов
+                    if (!nameMap.TryResolve(componentData.Type, out var type))
+                        continue;
 
-                    string dataJson = jsonLoader.Serialize(componentData.Data);
-                    object component = jsonLoader.Deserialize(dataJson, type);
-
-                    AddComponent(world.Database, entityId, type, component);
+                    var component = jsonLoader.Deserialize(componentData.Json, type);
+                    world.Database.AddComponent(entityId, type, component);
                 }
             }
-        }
-
-        private static bool HasComponent(IEntityDatabase database, EntityId entityId, Type type)
-        {
-            var method = typeof(IEntityDatabase)
-                .GetMethod("HasComponent")
-                .MakeGenericMethod(type);
-
-            return (bool)method.Invoke(database, [entityId]);
-        }
-
-        private static object GetComponent(IEntityDatabase database, EntityId entityId, Type type)
-        {
-            var method = typeof(IEntityDatabase)
-                .GetMethod("GetComponent")
-                .MakeGenericMethod(type);
-
-            return method.Invoke(database, [entityId]);
-        }
-
-        private static void AddComponent(IEntityDatabase database, EntityId entityId, Type type, object component)
-        {
-            var method = typeof(IEntityDatabase)
-                .GetMethod("AddComponent")
-                .MakeGenericMethod(type);
-
-            method.Invoke(database, [entityId, component]);
         }
     }
 }

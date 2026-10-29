@@ -48,41 +48,13 @@ namespace App.TestApp.Inputs
         public bool IsKeyDown(EngineKey key) => processedKeys[(int)key];
         public bool IsKeyPressed(EngineKey key) => processedKeys[(int)key] && !previousKeys[(int)key];
         public bool IsKeyReleased(EngineKey key) => !processedKeys[(int)key] && previousKeys[(int)key];
-        public Vector3 GetMovementDirection()
-        {
-            Vector3 direction = Vector3.Zero;
-
-            if (IsKeyDown(EngineKey.W)) 
-                direction += new Vector3(0, 0, 1);  // Вперёд по Z
-
-            if (IsKeyDown(EngineKey.S)) 
-                direction += new Vector3(0, 0, -1); // Назад по Z
-
-            if (IsKeyDown(EngineKey.D)) 
-                direction += new Vector3(1, 0, 0);  // Вправо по X
-
-            if (IsKeyDown(EngineKey.A)) 
-                direction += new Vector3(-1, 0, 0); // Влево по X
-
-            if (IsKeyDown(EngineKey.Space)) 
-                direction += new Vector3(0, 1, 0);
-
-            if (IsKeyDown(EngineKey.LeftControl)) 
-                direction += new Vector3(0, -1, 0);
-
-            if (direction.LengthSquared() > 0) 
-                direction = direction.Normalized();
-
-            return direction;
-        }
         public Vector2 GetMouseDelta() => finalMouse;
         public float GetScrollDelta() => finalScroll;
-
         public void SetKeyState(EngineKey key, bool pressed)
         {
-            lock (@lock) 
-            { 
-                rawKeys[(int)key] = pressed; 
+            lock (@lock)
+            {
+                rawKeys[(int)key] = pressed;
             }
         }
         public void AddMouseDelta(float dx, float dy)
@@ -94,9 +66,9 @@ namespace App.TestApp.Inputs
         }
         public void AddScrollDelta(float delta)
         {
-            lock (@lock) 
-            { 
-                accumulatedRawScroll += delta; 
+            lock (@lock)
+            {
+                accumulatedRawScroll += delta;
             }
         }
     }

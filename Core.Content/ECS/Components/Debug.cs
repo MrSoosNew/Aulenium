@@ -1,4 +1,4 @@
-﻿using Core.ECS.Components;
+﻿using Core.ECS;
 using Core.Render.Frame;
 
 namespace Core.Content.ECS.Components

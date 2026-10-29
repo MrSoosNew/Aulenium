@@ -1,6 +1,7 @@
-﻿using Core.Math.Color;
+﻿using Core.ECS;
+using Core.Math.Color;
 
-namespace Core.ECS.Components
+namespace Core.Content.ECS.Components
 {
     public struct MeshRenderer(string meshKey) : IComponent
     {

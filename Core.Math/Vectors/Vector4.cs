@@ -1,9 +1,12 @@
 ﻿using Core.Math.Utilities;
+using System.Globalization;
 
 namespace Core.Math.Vectors
 {
-    public readonly record struct Vector4
+    public readonly record struct Vector4 : IParsable<Vector4>, IFormattable
     {
+        private static readonly char[] separator = [',', ' ', '\t', '\n', '\r'];
+
         public readonly float X;
         public readonly float Y;
         public readonly float Z;
@@ -110,6 +113,72 @@ namespace Core.Math.Vectors
 
         public static Vector4 operator - (Vector4 a) => new(-a.X, -a.Y, -a.Z, -a.W);
 
-        public override string ToString() => $"({X}, {Y}, {Z}, {W})";
+        // IFormattable
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            formatProvider ??= CultureInfo.InvariantCulture;
+            return $"X: {X.ToString(format, formatProvider)}, " +
+                   $"Y: {Y.ToString(format, formatProvider)}, " +
+                   $"Z: {Z.ToString(format, formatProvider)}, " +
+                   $"W: {W.ToString(format, formatProvider)}";
+        }
+
+        public override string ToString() => ToString(null, CultureInfo.InvariantCulture);
+
+        // IParseable<Vector4>
+        public static Vector4 Parse(string s, IFormatProvider? provider)
+        {
+            if (TryParse(s, provider, out var result))
+                return result;
+            throw new FormatException($"Cannot parse '{s}' as Vector4");
+        }
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out Vector4 result)
+        {
+            result = Zero;
+
+            if (string.IsNullOrWhiteSpace(s))
+                return false;
+
+            provider ??= CultureInfo.InvariantCulture;
+
+            try
+            {
+                var parts = s.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 4)
+                    return false;
+
+                float x = 0, y = 0, z = 0, w = 0;
+
+                foreach (var part in parts)
+                {
+                    var kv = part.Split(':');
+                    if (kv.Length != 2)
+                        return false;
+
+                    var key = kv[0].Trim().ToUpperInvariant();
+                    var value = kv[1].Trim();
+
+                    if (!float.TryParse(value, NumberStyles.Float, provider, out var floatValue))
+                        return false;
+
+                    switch (key)
+                    {
+                        case "X": x = floatValue; break;
+                        case "Y": y = floatValue; break;
+                        case "Z": z = floatValue; break;
+                        case "W": w = floatValue; break;
+                        default: return false;
+                    }
+                }
+
+                result = new Vector4(x, y, z, w);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }

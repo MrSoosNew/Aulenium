@@ -1,4 +1,4 @@
-﻿using Core.ECS.Entities;
+﻿using Core.ECS;
 using Core.Resource;
 
 namespace Core.Render.Frame
@@ -6,9 +6,10 @@ namespace Core.Render.Frame
     public interface IFrameCommandCollector
     {
         void Collect(
+            IRender renderer,
             IEntityDatabase database,
-            IDataService renderDataService,
-            IResourceService resourceService,
+            IRenderDataCache renderDataService,
+            IResourceRegistry resourceService,
             FrameStorage frameStorage);
     }
 }

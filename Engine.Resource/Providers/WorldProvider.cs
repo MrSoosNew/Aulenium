@@ -1,80 +1,58 @@
-﻿using Core.Resource;
+﻿using Core.ECS;
 using Core.Resource.Environments;
 using Core.Resource.Loaders;
-using Engine.ECS.Entities;
+using Core.Resource.Utilities;
 using Engine.ECS.Serializations;
 
 namespace Engine.Resource.Providers
 {
-    public class WorldProvider(IJsonLoader jsonLoader, string basePath) : ISaveableResourceProvider<World>
+    public class WorldProvider(
+        IJsonLoader jsonLoader, 
+        IComponentNameMap componentRegistry,
+        Func<IEntityDatabase> databaseFactory, 
+        string basePath, 
+        string extension = "wld") : BaseSaveableRemovableResourceProvider<World>(basePath)
     {
-        private readonly Dictionary<string, World> cache = [];
-        private readonly WorldSerializer serializer = new(jsonLoader);
-
-        public World LoadResource(string key)
+        protected override IEnumerable<string> ScanFiles()
         {
-            if (string.IsNullOrEmpty(key))
-                return null;
+            if (!Directory.Exists(basePath))
+                return [];
 
-            if (cache.TryGetValue(key, out var cached))
-                return cached;
+            return Directory.GetFiles(basePath, PathUtils.AddExtension("*", extension), SearchOption.AllDirectories)
+                .Select(f => PathUtils.GetRelativePath(basePath, f));
+        }
 
-            var path = Path.Combine(basePath, key);
-            var worldData = jsonLoader.LoadText<WorldData>(path);
+        protected override World LoadFromSource(string key)
+        {
+            var dataPath = PathUtils.Combine(basePath, PathUtils.AddExtension(key, extension));
+            var data = jsonLoader.LoadText<WorldData>(dataPath);
 
-            var world = new World(key, worldData.Name, new EntityDatabase());
-            serializer.Deserialize(world, worldData);
-
-            cache[key] = world;
+            var database = databaseFactory();
+            var world = new World(key, data.Name, database, dataPath);
+            var serializer = new WorldSerializer(jsonLoader, componentRegistry);
+            serializer.Deserialize(world, data);
 
             return world;
         }
 
-        public bool TryLoadResource(string key, out World resource)
+        protected override void SaveToSource(string key, World resource)
         {
-            resource = null;
-            if (string.IsNullOrEmpty(key))
-                return false;
+            var path = PathUtils.Combine(basePath, PathUtils.AddExtension(key, extension));
 
-            if (cache.TryGetValue(key, out resource))
-                return true;
+            resource.SetFullPath(path);
 
-            try
-            {
-                resource = LoadResource(key);
-                return resource != null;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        public void SaveResource(string key, World resource)
-        {
-            var path = Path.Combine(basePath, key);
+            var serializer = new WorldSerializer(jsonLoader, componentRegistry);
             var worldData = serializer.Serialize(resource);
 
             jsonLoader.SaveText(path, worldData);
-            cache[key] = resource;
         }
 
-        public bool TrySaveResource(string key, World resource)
+        protected override void DeleteFromSource(string key)
         {
-            try
-            {
-                SaveResource(key, resource);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
+            var path = PathUtils.Combine(BasePath, PathUtils.AddExtension(key, extension));
 
-        public void AddResource(string key, World data) => cache.TryAdd(key, data);
-        public void UnloadResource(string key) => cache.Remove(key);
-        public bool HasResource(string key) => cache.ContainsKey(key);
-        public void UnloadResources() => cache.Clear();
+            if (File.Exists(path))
+                File.Delete(path);
+        }
     }
 }

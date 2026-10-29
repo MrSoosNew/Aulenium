@@ -1,9 +1,9 @@
-﻿using App.TestApp.ECS.Components;
-using App.TestApp.ECS.Systems;
+﻿using App.TestApp.ECS.Systems;
 using App.TestApp.Inputs;
 using App.TestApp.Time;
-using Core.ECS.Components;
-using Core.ECS.Entities;
+using App.WorldEditor.ECS.Components;
+using Core.Content.ECS.Components;
+using Core.ECS;
 using Core.Host;
 using Core.Math.Color;
 using Core.Math.Quaternions;
@@ -33,26 +33,24 @@ namespace App.TestApp
                 gameLoop.SetTargetUpdateRate(60);
 
                 engine = new EngineBuilder()
-                    // Загрузчики
-                    .UseDefaultLoaders()
+                    .UseCorePlugin()
+                        .WithDefaultEntityDatabase()
+                        .WithDefaultLoaders()
+                        .WithDefaultComponentRegistry()
 
-                    // Ресурсы
                     .UseResourcePlugin()
-                    .WithDefaultPaths()
-                    .WithDefaultProviders()
+                        .WithDefaultPaths()
+                        .WithDefaultProviders()
 
-                    // Миры
                     .UseWorldPlugin()
-                    .WithDefaultDatabase()
 
-                    // Рендер
                     .UseRenderPlugin()
-                    .WithDirectX11()
-                    .WithDefaultCollectors()
-                    .WithDefaultRenderGraph()
-                    .WithWindow(windowHandle, width, height)
-                    .WithShaderCachePath("Resources/Data/Shaders/Cache")
-                    .WithVSync(false)
+                        .WithDirectX11()
+                        .WithDefaultCollectors()
+                        .WithDefaultRenderGraph()
+                        .WithWindow(windowHandle, width, height)
+                        .WithShaderCachePath("Resources/Data/Shaders/Cache")
+                        .WithVSync(false)
 
                     .Build();
 
@@ -69,7 +67,7 @@ namespace App.TestApp
         {
             if (worldPlugin.TryGetWorld("main.wld", out var existingWorld))
             {
-                existingWorld.AddSystem(new FreeCameraControlSystem(inputService, priority: 1));
+                existingWorld.AddSystem(new FirstPersonCameraControlSystem(inputService, priority: 1));
                 existingWorld.AddSystem(new TransformSystem(priority: 2));
                 existingWorld.AddSystem(new HierarchySystem(priority: 3));
                 existingWorld.AddSystem(new CameraSystem(priority: 4));
@@ -82,7 +80,7 @@ namespace App.TestApp
 
                 worldPlugin.SetActiveWorld("main.wld");
 
-                world.AddSystem(new FreeCameraControlSystem(inputService, priority: 1));
+                world.AddSystem(new FirstPersonCameraControlSystem(inputService, priority: 1));
                 world.AddSystem(new TransformSystem(priority: 2));
                 world.AddSystem(new HierarchySystem(priority: 3));
                 world.AddSystem(new CameraSystem(priority: 4));
@@ -149,8 +147,7 @@ namespace App.TestApp
                 .With(new Transform(position, Quaternion.Identity, Vector3.One))
                 .With(new Camera(fov, nearPlane, farPlane))
                 .With(new ActiveCamera())
-                .With(new CameraController(0, 0, 0.005f, 5f, 2f, 89f))
-                .With(new FreeCamera())
+                .With(new FirstPersonCameraController(0.005f, 5f, 2f, 89f))
                 .Build();
         }
 

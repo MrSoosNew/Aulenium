@@ -1,7 +1,6 @@
 ﻿using Core.Math.Matrix;
 using Core.Math.Utilities;
 using Core.Math.Vectors;
-using System.Diagnostics;
 
 namespace Platform.Render.DirectX11.Graph.Passes.Shadows
 {

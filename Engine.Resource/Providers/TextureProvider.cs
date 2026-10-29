@@ -1,54 +1,29 @@
-﻿using Core.Resource;
+﻿using Core.Resource.Loaders;
 using Core.Resource.Textures;
-using Core.Resource.Loaders;
+using Core.Resource.Utilities;
 
 namespace Engine.Resource.Providers
 {
-    public class TextureProvider(IImageLoader imageLoader, IJsonLoader jsonLoader, string basePath) : IResourceProvider<Texture>
+    public class TextureProvider(IImageLoader imageLoader, IJsonLoader jsonLoader, string basePath, string extension = "tex") : BaseResourceProvider<Texture>(basePath)
     {
-        private readonly Dictionary<string, Texture> cache = [];
-
-        public Texture LoadResource(string key)
+        protected override IEnumerable<string> ScanFiles()
         {
-            if (string.IsNullOrEmpty(key))
-                return null;
+            if (!Directory.Exists(basePath))
+                return [];
 
-            if (cache.TryGetValue(key, out var cached))
-                return cached;
-
-            var jsonPath = Path.Combine(basePath, key);
-            var metaData = jsonLoader.LoadText<TextureMetaData>(jsonPath);
-
-            var sourcePath = Path.Combine(basePath, metaData.TextureKey);
-            var textureData = imageLoader.LoadImage(sourcePath, metaData.Format);
-
-            var texture = new Texture(key, textureData, metaData);
-
-            cache[key] = texture;
-
-            return texture;
+            return Directory.GetFiles(basePath, PathUtils.AddExtension("*", extension), SearchOption.AllDirectories)
+                .Select(f => PathUtils.GetRelativePath(basePath, f));
         }
 
-        public bool TryLoadResource(string key, out Texture resource)
+        protected override Texture LoadFromSource(string key)
         {
-            resource = null;
-            if (string.IsNullOrEmpty(key)) return false;
-            if (cache.TryGetValue(key, out resource)) return true;
+            var metaDataPath = PathUtils.Combine(basePath, PathUtils.AddExtension(key, extension));
+            var metaData = jsonLoader.LoadText<TextureMetaData>(metaDataPath);
 
-            try
-            {
-                resource = LoadResource(key);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+            var dataPath = PathUtils.Combine(basePath, metaData.TextureKey);
+            var data = imageLoader.LoadImage(dataPath, metaData.Format);
+
+            return new Texture(key, data, metaData, metaDataPath);
         }
-
-        public void AddResource(string key, Texture data) => cache.TryAdd(key, data);
-        public void UnloadResource(string key) => cache.Remove(key);
-        public bool HasResource(string key) => cache.ContainsKey(key);
-        public void UnloadResources() => cache.Clear();
     }
 }

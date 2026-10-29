@@ -1,16 +1,21 @@
-﻿using Core.ECS.Entities;
-using Core.ECS.Systems;
+﻿using Core.ECS;
 
 namespace Core.Resource.Environments
 {
-    public class World(string key, string name, IEntityDatabase database) : IResource
+    public class World(string key, string name, IEntityDatabase database, string fullPath = "") : IResource
     {
         private readonly List<ISystem> systems = [];
 
         public string Key => key;
         public string Name => name;
+        public string FullPath => fullPath;
         public IEntityDatabase Database => database;
         public IReadOnlyList<ISystem> Systems => systems;
+
+        public void SetFullPath(string newPath)
+        {
+            fullPath = newPath;
+        }
 
         public void SetName(string newName)
         {

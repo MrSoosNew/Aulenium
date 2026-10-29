@@ -32,9 +32,10 @@
         }
     }
 
-    public class ShaderProgram(string key, ShaderData data, ShaderMetaData metaData) : IResource
+    public class ShaderProgram(string key, ShaderData data, ShaderMetaData metaData, string fullPath = "") : IResource
     {
         public string Key => key;
+        public string FullPath => fullPath;
         public ShaderData Data => data;
         public ShaderMetaData MetaData => metaData;
     }

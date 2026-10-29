@@ -1,7 +1,8 @@
-﻿using Core.Math.Quaternions;
+﻿using Core.ECS;
+using Core.Math.Quaternions;
 using Core.Math.Vectors;
 
-namespace Core.ECS.Components
+namespace Core.Content.ECS.Components
 {
     public struct Rigidbody(float mass, Vector3 velocity, Vector3 angVelocity) : IComponent
     {

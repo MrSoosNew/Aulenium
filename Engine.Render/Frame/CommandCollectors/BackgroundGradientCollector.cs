@@ -1,16 +1,20 @@
-﻿using Core.ECS.Components;
-using Core.ECS.Entities;
+﻿using Core.Content.ECS.Components;
+using Core.ECS;
 using Core.Render;
 using Core.Render.Frame;
 using Core.Resource;
 using Core.Resource.Environments;
-using Core.Resource.Shaders;
 
 namespace Engine.Render.Frame.CommandCollectors
 {
     public class BackgroundGradientCollector(string defaultShaderKey = "background_gradient.shdr") : IFrameCommandCollector
     {
-        public void Collect(IEntityDatabase database, IDataService renderDataService, IResourceService resourceService, FrameStorage frameStorage)
+        public void Collect(
+            IRender renderer,
+            IEntityDatabase database,
+            IRenderDataCache renderDataService,
+            IResourceRegistry resourceService,
+            FrameStorage frameStorage)
         {
             var fullscreenBuffer = renderDataService.GetFullscreenTriangleBuffer();
             var queue = frameStorage.GetQueue<BackgroundGradientCommand>();
@@ -21,15 +25,7 @@ namespace Engine.Render.Frame.CommandCollectors
                 var gradientComp = database.GetComponent<BackgroundGradientRenderer>(id);
                 var renderShader = database.GetComponent<ShaderRenderer>(id);
 
-                string shaderKey = renderShader.ShaderKey;
-
-                if (!resourceService.TryGetResource<ShaderProgram>(shaderKey, out _))
-                {
-                    shaderKey = defaultShaderKey;
-                    ref var newShader = ref database.GetComponent<ShaderRenderer>(id);
-                    newShader.ShaderKey = shaderKey;
-                }
-
+                string shaderKey = renderDataService.GetValidShaderKey(renderShader.ShaderKey, defaultShaderKey);
                 var shader = renderDataService.GetShaderProgram(shaderKey);
 
                 var data = new BackgroundGradientData(

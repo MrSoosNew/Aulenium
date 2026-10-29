@@ -61,9 +61,11 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            var camera = renderer.FrameContext.ActiveCamera;
-            if (camera == null)
+            var cameras = frameStorage.GetQueue<CameraCommand>().GetCommands();
+            if (cameras.IsEmpty)
                 return;
+
+            var camera = cameras[0];
 
             var albedoTex = context.GetTexture(albedoHandle);
             var normalTex = context.GetTexture(normalHandle);
@@ -77,10 +79,9 @@ namespace Platform.Render.DirectX11.Graph.Passes
             renderer.SetBlendState(DefaultRenderState.AdditiveBlend);
 
             renderer.SetColorTargetOnly(mainTarget);
-            renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
 
             var inverseVP = camera.ViewProjectionMatrix.Inverse();
-            var cameraPos = camera.WorldPosition;
+            var cameraPos = camera.Position;
             var viewMatrix = camera.ViewMatrix;
 
             foreach (var command in commands)

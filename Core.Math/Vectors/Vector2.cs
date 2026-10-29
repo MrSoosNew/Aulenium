@@ -1,9 +1,12 @@
 ﻿using Core.Math.Utilities;
+using System.Globalization;
 
 namespace Core.Math.Vectors
 {
-    public readonly record struct Vector2
+    public readonly record struct Vector2 : IParsable<Vector2>, IFormattable
     {
+        private static readonly char[] separator = [',', ' ', '\t', '\n', '\r'];
+
         public readonly float X;
         public readonly float Y;
 
@@ -84,7 +87,69 @@ namespace Core.Math.Vectors
         }
 
         public static Vector2 operator - (Vector2 a) => new(-a.X, -a.Y);
-        
-        public override string ToString() => $"({X}, {Y})";
+
+        // IFormattable
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            formatProvider ??= CultureInfo.InvariantCulture;
+            return $"X: {X.ToString(format, formatProvider)}, " +
+                   $"Y: {Y.ToString(format, formatProvider)}";
+        }
+
+        public override string ToString() => ToString(null, CultureInfo.InvariantCulture);
+
+        // IParseable<Vector2>
+        public static Vector2 Parse(string s, IFormatProvider? provider)
+        {
+            if (TryParse(s, provider, out var result))
+                return result;
+            throw new FormatException($"Cannot parse '{s}' as Vector2");
+        }
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out Vector2 result)
+        {
+            result = Zero;
+
+            if (string.IsNullOrWhiteSpace(s))
+                return false;
+
+            provider ??= CultureInfo.InvariantCulture;
+
+            try
+            {
+                var parts = s.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 2)
+                    return false;
+
+                float x = 0, y = 0;
+
+                foreach (var part in parts)
+                {
+                    var kv = part.Split(':');
+                    if (kv.Length != 2)
+                        return false;
+
+                    var key = kv[0].Trim().ToUpperInvariant();
+                    var value = kv[1].Trim();
+
+                    if (!float.TryParse(value, NumberStyles.Float, provider, out var floatValue))
+                        return false;
+
+                    switch (key)
+                    {
+                        case "X": x = floatValue; break;
+                        case "Y": y = floatValue; break;
+                        default: return false;
+                    }
+                }
+
+                result = new Vector2(x, y);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }

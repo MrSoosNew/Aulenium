@@ -1,7 +1,8 @@
-﻿using Core.Math.Matrix;
+﻿using Core.ECS;
+using Core.Math.Matrix;
 using Core.Math.Vectors;
 
-namespace Core.ECS.Components
+namespace Core.Content.ECS.Components
 {
     public struct Camera(float fov, float nearPlane, float farPlane) : IComponent
     {

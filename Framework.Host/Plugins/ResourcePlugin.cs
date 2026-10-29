@@ -1,73 +1,58 @@
 ﻿using Core.Host;
-using Core.Resource;
 using Engine.Resource;
 
-namespace Framework.Host.Plugins
+namespace Framework.Host.Plugins;
+
+public class ResourcePlugin : PluginBase
 {
-    public class ResourcePlugin : IEnginePlugin
+    private readonly List<Action<ResourceRegistry, IEngineConfigurator>> providerRegistrations;
+    private ResourceRegistry resourceRegistry;
+
+    internal ResourcePlugin( 
+        List<Action<ResourceRegistry, IEngineConfigurator>> providerRegistrations,
+        List<Action<IEngineConfigurator>> configActions) : base(configActions)
     {
-        private readonly List<Action<IEngineConfigurator>> configActions = [];
-        private readonly List<Action<ResourceService, IEngineConfigurator>> providerRegistrations = [];
-        private ResourceService resourceService;
+        this.providerRegistrations = providerRegistrations ?? throw new ArgumentNullException(nameof(providerRegistrations));
+    }
 
-        public string Name => "Resource";
+    public override string Name => "Resource";
 
-        public IReadOnlyCollection<string> RequiredServiceKeys => [];
+    public override IReadOnlyCollection<string> RequiredServiceKeys => [];
 
-        public IReadOnlyCollection<string> ProvidedServiceKeys =>
-        [
-            ConfiguratorKeys.ResourceService.Key
-        ];
+    public override IReadOnlyCollection<string> ProvidedServiceKeys =>
+    [
+        ConfiguratorKeys.ResourceRegistry.Key
+    ];
 
-        public ResourcePlugin SetRootPath(string rootPath)
-        {
-            configActions.Add(cfg => cfg.Set(ConfiguratorKeys.ResourceRootPath, rootPath));
-            return this;
-        }
+    public override void Initialize(IEngineHost engine)
+    {
+        var config = engine.Configurator;
 
-        public ResourcePlugin SetPathFor<T>(string relativePath) where T : class, IResource
-        {
-            configActions.Add(cfg => cfg.Set($"Resources.Path.{typeof(T).Name}", relativePath));
-            return this;
-        }
+        resourceRegistry = new ResourceRegistry();
 
-        public ResourcePlugin AddProvider<T>(Func<string, IEngineConfigurator, IResourceProvider<T>> factory) where T : class, IResource
-        {
-            providerRegistrations.Add((service, cfg) =>
-            {
-                string path = cfg.Get(ConfiguratorKeys.ResourceRootPath);
-                string typeKey = $"Resources.Path.{typeof(T).Name}";
+        foreach (var registration in providerRegistrations)
+            registration(resourceRegistry, config);
 
-                if (cfg.TryGet(typeKey, out string relativePath))
-                    path = Path.Combine(path, relativePath);
+        config.Set(ConfiguratorKeys.ResourceRegistry, resourceRegistry);
+    }
 
-                service.RegisterProvider(factory(path, cfg));
-            });
-            return this;
-        }
+    public override void Shutdown()
+    {
+        ValidateResourceService();
 
-        public void Configure(IEngineConfigurator config)
-        {
-            foreach (var action in configActions)
-                action(config);
-        }
+        resourceRegistry.Clear();
+        resourceRegistry = null;
+    }
 
-        public void Initialize(IEngineHost engine)
-        {
-            var config = engine.Configurator;
+    public void LoadAllResources()
+    {
+        ValidateResourceService();
+        resourceRegistry.LoadAllResources();
+    }
 
-            resourceService = new ResourceService();
-
-            foreach (var registration in providerRegistrations)
-                registration(resourceService, config);
-
-            config.Set(ConfiguratorKeys.ResourceService, resourceService);
-        }
-
-        public void Shutdown()
-        {
-            resourceService?.Clear();
-            resourceService = null;
-        }
+    private void ValidateResourceService()
+    {
+        if (resourceRegistry == null)
+            throw new InvalidOperationException("ResourcePlugin не инициализирован");
     }
 }

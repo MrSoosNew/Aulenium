@@ -17,6 +17,9 @@ namespace Platform.Render.DirectX11.Textures
         public ID3D11RenderTargetView[]? RenderTargetViews => rtvs;
         public ID3D11DepthStencilView[]? DepthStencilViews => dsvs;
 
+        public int Width => Description.Size.Width;
+        public int Height => Description.Size.Height;
+
         public D3D11Texture(
             in TextureDescription description,
             ID3D11Resource resource,

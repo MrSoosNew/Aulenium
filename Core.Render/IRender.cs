@@ -1,6 +1,6 @@
-﻿using Core.Host;
-using Core.Math.Color;
+﻿using Core.Math.Color;
 using Core.Render.Buffers;
+using Core.Render.Device;
 using Core.Render.Frame;
 using Core.Render.Shaders;
 using Core.Render.States.RenderStates;
@@ -10,48 +10,73 @@ using Core.Resource.Loaders;
 
 namespace Core.Render
 {
-    public interface IRender : IDisposable
+    public interface IRenderDevice : IDisposable
     {
-        public IFactoryContext FactoryContext { get; }
-        public FrameContext FrameContext { get; }
+        IFactoryContext FactoryContext { get; }
+        int Width { get; }
+        int Height { get; }
+        ITexture MainTarget { get; }
+        ITexture DepthTarget { get; }
+        nint WindowHandle { get; }
+        IRenderAdapter Adapter { get; }
 
-        public void Initialize(nint windowHandle, int width, int height, ITextLoader textLoader);
-        public void Resize(int width, int height);
+        void Initialize(nint windowHandle, int width, int height, ITextLoader textLoader, IRenderAdapter adapter = null);
+        void Resize(int width, int height);
+        void SetWindowHandle(nint windowHandle, int width, int height);
+        void SetVSync(bool value);
+        bool GetVSync();
+        IReadOnlyList<IRenderAdapter> GetValidAdapters();
+    }
 
-        public void BeginFrame();
-        public void EndFrame();
-        public void Present(bool vSyncEnable);
+    public interface IFrameService
+    {
+        void BeginFrame();
+        void EndFrame();
+        void Present();
+    }
 
-        public void DrawIndexed(
-            IBuffer vertexBuffer,
-            IBuffer indexBuffer,
-            IShaderProgram shader,
-            RenderPrimitiveTopology topology);
-        public void Draw(IBuffer vertexBuffer, IShaderProgram shader);
+    public interface IDrawService
+    {
+        void Draw(IBuffer vertexBuffer, IShaderProgram shader);
+        void DrawIndexed(IBuffer vertexBuffer, IBuffer indexBuffer, IShaderProgram shader, RenderPrimitiveTopology topology);
+    }
 
-        public void SetColorAndDepthTarget(ITexture target, ITexture depthTarget);
-        public void SetColorsAndDepthTargets(ITexture[] colorTargets, ITexture depthTarget);
-        public void SetColorTargetOnly(ITexture target);
-        public void SetDepthTargetOnly(ITexture depthTarget);
-        public void SetColorAndDepthTargetSlice(ITexture target, int colorSlice, ITexture depthTarget, int depthSlice);
-        public void SetColorTargetSliceOnly(ITexture target, int slice);
-        public void SetDepthTargetSliceOnly(ITexture depthTarget, int slice);
+    public interface ITargetService
+    {
+        ITexture CurrentTarget { get; }
+        ITexture CurrentDepthTarget { get; }
 
-        public void ClearColorTarget(ITexture target, ColorHDR color);
-        public void ClearColorTargets(ITexture[] targets, ColorHDR color);
-        public void ClearDepthTarget(ITexture depthTarget, float depth = 1.0f);
-        public void ClearColorTargetSlice(ITexture target, int slice, ColorHDR color);
-        public void ClearDepthTargetSlice(ITexture depthTarget, int slice, float depth = 1.0f);
+        void SetColorAndDepthTarget(ITexture target, ITexture depthTarget);
+        void SetColorsAndDepthTargets(ITexture[] colorTargets, ITexture depthTarget);
+        void SetColorTargetOnly(ITexture target);
+        void SetDepthTargetOnly(ITexture depthTarget);
+        void SetColorAndDepthTargetSlice(ITexture target, int colorSlice, ITexture depthTarget, int depthSlice);
+        void SetColorTargetSliceOnly(ITexture target, int slice);
+        void SetDepthTargetSliceOnly(ITexture depthTarget, int slice);
 
-        public void SetViewport(int x, int y, int width, int height);
+        void ClearColorTarget(ITexture target, ColorHDR color);
+        void ClearColorTargets(ITexture[] targets, ColorHDR color);
+        void ClearDepthTarget(ITexture depthTarget, float depth = 1.0f);
+        void ClearColorTargetSlice(ITexture target, int slice, ColorHDR color);
+        void ClearDepthTargetSlice(ITexture depthTarget, int slice, float depth = 1.0f);
 
-        public void SetRasterizerState(RasterizerStateDescription description);
-        public void SetBlendState(BlendStateDescription description);
-        public void SetDepthStencilState(DepthStencilStateDescription description);
+        void SetViewport(int x, int y, int width, int height);
+    }
 
-        public void ResetRasterizerState();
-        public void ResetBlendState();
-        public void ResetDepthStencilState();
-        public void ResetRenderStates();
+    public interface IRenderStateService
+    {
+        void SetRasterizerState(RasterizerStateDescription description);
+        void SetBlendState(BlendStateDescription description);
+        void SetDepthStencilState(DepthStencilStateDescription description);
+
+        void ResetRasterizerState();
+        void ResetBlendState();
+        void ResetDepthStencilState();
+        void ResetRenderStates();
+    }
+
+    public interface IRender : IRenderDevice, IFrameService, IDrawService, ITargetService, IRenderStateService
+    {
+
     }
 }

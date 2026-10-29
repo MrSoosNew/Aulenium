@@ -1,0 +1,65 @@
+{
+  "Name": "123.wld",
+  "Entities": [
+    {
+      "Components": [
+        {
+          "Type": "Core.Content.ECS.Components.Transform",
+          "Json": "{\r\n  \"Position\": {\r\n    \"X\": 0.0,\r\n    \"Y\": 0.0,\r\n    \"Z\": 0.0\r\n  },\r\n  \"Rotation\": {\r\n    \"X\": 0.0,\r\n    \"Y\": 0.0,\r\n    \"Z\": 0.0,\r\n    \"W\": 1.0,\r\n    \"Forward\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 1.0\r\n    },\r\n    \"Backward\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": -1.0\r\n    },\r\n    \"Right\": {\r\n      \"X\": 1.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Left\": {\r\n      \"X\": -1.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Up\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 1.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Down\": {\r\n      \"X\": 0.0,\r\n      \"Y\": -1.0,\r\n      \"Z\": 0.0\r\n    }\r\n  },\r\n  \"Scale\": {\r\n    \"X\": 1.0,\r\n    \"Y\": 1.0,\r\n    \"Z\": 1.0\r\n  }\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.MaterialRenderer",
+          "Json": "{\r\n  \"MaterialKey\": \"background_panorama.mat\"\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.ShaderRenderer",
+          "Json": "{\r\n  \"ShaderKey\": \"background_panorama.shdr\"\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.BackgroundPanoramaRenderer",
+          "Json": "{\r\n  \"Range\": 1000.0\r\n}"
+        }
+      ]
+    },
+    {
+      "Components": [
+        {
+          "Type": "Core.Content.ECS.Components.Transform",
+          "Json": "{\r\n  \"Position\": {\r\n    \"X\": 0.0,\r\n    \"Y\": 0.0,\r\n    \"Z\": 0.0\r\n  },\r\n  \"Rotation\": {\r\n    \"X\": 0.0,\r\n    \"Y\": 0.0,\r\n    \"Z\": 0.0,\r\n    \"W\": 1.0,\r\n    \"Forward\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 1.0\r\n    },\r\n    \"Backward\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": -1.0\r\n    },\r\n    \"Right\": {\r\n      \"X\": 1.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Left\": {\r\n      \"X\": -1.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Up\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 1.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Down\": {\r\n      \"X\": 0.0,\r\n      \"Y\": -1.0,\r\n      \"Z\": 0.0\r\n    }\r\n  },\r\n  \"Scale\": {\r\n    \"X\": 1.0,\r\n    \"Y\": 1.0,\r\n    \"Z\": 1.0\r\n  }\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.MaterialRenderer",
+          "Json": "{\r\n  \"MaterialKey\": \"mesh_medium.mat\"\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.ShaderRenderer",
+          "Json": "{\r\n  \"ShaderKey\": \"basic.shdr\"\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.MeshRenderer",
+          "Json": "{\r\n  \"MeshKey\": \"cube.mesh\"\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.ShadowCaster",
+          "Json": "{}"
+        }
+      ]
+    },
+    {
+      "Components": [
+        {
+          "Type": "Core.Content.ECS.Components.Transform",
+          "Json": "{\r\n  \"Position\": {\r\n    \"X\": 0.0,\r\n    \"Y\": 0.0,\r\n    \"Z\": 0.0\r\n  },\r\n  \"Rotation\": {\r\n    \"X\": 0.0,\r\n    \"Y\": 0.0,\r\n    \"Z\": 0.0,\r\n    \"W\": 1.0,\r\n    \"Forward\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 1.0\r\n    },\r\n    \"Backward\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": -1.0\r\n    },\r\n    \"Right\": {\r\n      \"X\": 1.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Left\": {\r\n      \"X\": -1.0,\r\n      \"Y\": 0.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Up\": {\r\n      \"X\": 0.0,\r\n      \"Y\": 1.0,\r\n      \"Z\": 0.0\r\n    },\r\n    \"Down\": {\r\n      \"X\": 0.0,\r\n      \"Y\": -1.0,\r\n      \"Z\": 0.0\r\n    }\r\n  },\r\n  \"Scale\": {\r\n    \"X\": 1.0,\r\n    \"Y\": 1.0,\r\n    \"Z\": 1.0\r\n  }\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.ShaderRenderer",
+          "Json": "{\r\n  \"ShaderKey\": \"light_ambient.shdr\"\r\n}"
+        },
+        {
+          "Type": "Core.Content.ECS.Components.AmbientLight",
+          "Json": "{\r\n  \"Color\": {\r\n    \"R\": 1.0,\r\n    \"G\": 1.0,\r\n    \"B\": 1.0,\r\n    \"A\": 1.0\r\n  },\r\n  \"Intensity\": 1.0,\r\n  \"Range\": 1000.0\r\n}"
+        }
+      ]
+    }
+  ]
+}

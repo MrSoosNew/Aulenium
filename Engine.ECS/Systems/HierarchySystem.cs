@@ -1,6 +1,5 @@
-﻿using Core.ECS.Components;
-using Core.ECS.Entities;
-using Core.ECS.Systems;
+﻿using Core.Content.ECS.Components;
+using Core.ECS;
 
 namespace Engine.ECS.Systems
 {

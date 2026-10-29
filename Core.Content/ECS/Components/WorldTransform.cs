@@ -1,6 +1,7 @@
-﻿using Core.Math.Matrix;
+﻿using Core.ECS;
+using Core.Math.Matrix;
 
-namespace Core.ECS.Components
+namespace Core.Content.ECS.Components
 {
     public struct WorldTransform(Matrix4x4 matrix) : IRuntimeComponent
     {

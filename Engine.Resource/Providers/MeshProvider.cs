@@ -1,70 +1,33 @@
-﻿using Core.Resource;
-using Core.Resource.Geometries;
+﻿using Core.Resource.Geometries;
 using Core.Resource.Loaders;
+using Core.Resource.Utilities;
 using Engine.Resource.Geometries;
 
 namespace Engine.Resource.Providers
 {
-    public class MeshProvider(IModelLoader modelLoader, IJsonLoader jsonLoader, string basePath) : IResourceProvider<Mesh>
+    public class MeshProvider(IModelLoader modelLoader, IJsonLoader jsonLoader, string basePath, string extension = "mesh") : BaseResourceProvider<Mesh>(basePath)
     {
-        private readonly Dictionary<string, Mesh> cache = [];
-
-        public Mesh LoadResource(string key)
+        protected override IEnumerable<string> ScanFiles()
         {
-            if (string.IsNullOrEmpty(key))
-                return null;
+            if (!Directory.Exists(basePath))
+                return [];
 
-            if (cache.TryGetValue(key, out var cached))
-                return cached;
+            return Directory.GetFiles(basePath, PathUtils.AddExtension("*", extension), SearchOption.AllDirectories)
+                .Select(f => PathUtils.GetRelativePath(BasePath, f));
+        }
 
-            var dataPath = Path.Combine(basePath, key);
-            var metaData = jsonLoader.LoadText<MeshMetaData>(dataPath);
+        protected override Mesh LoadFromSource(string key)
+        {
+            var metaDataPath = PathUtils.Combine(basePath, PathUtils.AddExtension(key, extension));
+            var metaData = jsonLoader.LoadText<MeshMetaData>(metaDataPath);
 
-            var metaDataPath = Path.Combine(basePath, metaData.MeshKey);
-            var data = modelLoader.LoadModel(metaDataPath);
+            var dataPath = PathUtils.Combine(basePath, metaData.MeshKey);
+            var data = modelLoader.LoadModel(dataPath);
 
             if (metaData.AutoTangents)
                 data = MeshTangentCalculator.CalculateTangents(data);
 
-            var mesh = new Mesh(key, data, metaData);
-
-            cache[key] = mesh;
-
-            return mesh;
+            return new Mesh(key, data, metaData, metaDataPath);
         }
-
-        public bool TryLoadResource(string key, out Mesh resource)
-        {
-            resource = null;
-
-            if (string.IsNullOrEmpty(key))
-                return false;
-
-            bool isCached = cache.TryGetValue(key, out resource);
-
-            if (isCached) 
-                return true;
-
-            else
-            {
-                try
-                {
-                    resource = LoadResource(key);
-                }
-                catch (Exception)
-                {
-                    resource = null;
-
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        public void AddResource(string key, Mesh data) => cache.TryAdd(key, data);
-        public void UnloadResource(string key) => cache.Remove(key);
-        public bool HasResource(string key) => cache.ContainsKey(key);
-        public void UnloadResources() => cache.Clear();
     }
 }

@@ -1,59 +1,31 @@
-﻿using Core.Resource;
+﻿using Core.Resource.Loaders;
 using Core.Resource.Shaders;
-using Core.Resource.Loaders;
+using Core.Resource.Utilities;
 
 namespace Engine.Resource.Providers
 {
-    public class ShaderProgramProvider(ITextLoader textLoader, IJsonLoader jsonLoader, string basePath) : IResourceProvider<ShaderProgram>
+    public class ShaderProgramProvider(ITextLoader textLoader, IJsonLoader jsonLoader, string basePath, string extension = "shdr") : BaseResourceProvider<ShaderProgram>(basePath)
     {
-        private readonly Dictionary<string, ShaderProgram> cache = [];
-
-        public ShaderProgram LoadResource(string key)
+        protected override IEnumerable<string> ScanFiles()
         {
-            if (string.IsNullOrEmpty(key))
-                return null;
+            if (!Directory.Exists(basePath))
+                return [];
 
-            if (cache.TryGetValue(key, out var cached))
-                return cached;
+            return Directory.GetFiles(basePath, PathUtils.AddExtension("*", extension), SearchOption.AllDirectories)
+                .Select(f => PathUtils.GetRelativePath(basePath, f));
+        }
 
-            var programJsonPath = Path.Combine(basePath, key);
-            var metaData = jsonLoader.LoadText<ShaderMetaData>(programJsonPath);
+        protected override ShaderProgram LoadFromSource(string key)
+        {
+            var metaDataPath = PathUtils.Combine(basePath, PathUtils.AddExtension(key, extension));
+            var metaData = jsonLoader.LoadText<ShaderMetaData>(metaDataPath);
 
-            var hlslPath = Path.Combine(basePath, metaData.ShaderKey);
-            var sourceCode = textLoader.LoadText(hlslPath);
+            var dataPath = PathUtils.Combine(basePath, metaData.ShaderKey);
+            var sourceCode = textLoader.LoadText(dataPath);
 
             var data = new ShaderData(sourceCode);
-            var program = new ShaderProgram(key, data, metaData);
 
-            cache[key] = program;
-
-            return program;
+            return new ShaderProgram(key, data, metaData, metaDataPath);
         }
-
-        public bool TryLoadResource(string key, out ShaderProgram resource)
-        {
-            resource = null;
-
-            if (string.IsNullOrEmpty(key)) 
-                return false;
-
-            if (cache.TryGetValue(key, out resource)) 
-                return true;
-
-            try
-            {
-                resource = LoadResource(key);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        public void AddResource(string key, ShaderProgram data) => cache.TryAdd(key, data);
-        public void UnloadResource(string key) => cache.Remove(key);
-        public bool HasResource(string key) => cache.ContainsKey(key);
-        public void UnloadResources() => cache.Clear();
     }
 }

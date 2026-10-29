@@ -1,0 +1,34 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Resources\Data\Materials\" />
+    <Folder Include="Resources\Data\Meshes\" />
+    <Folder Include="Resources\Data\Shaders\Cache\" />
+    <Folder Include="Resources\Data\Textures\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core.Content\Core.Content.csproj" />
+    <ProjectReference Include="..\Core.ECS\Core.ECS.csproj" />
+    <ProjectReference Include="..\Core.Host\Core.Host.csproj" />
+    <ProjectReference Include="..\Core.Math\Core.Math.csproj" />
+    <ProjectReference Include="..\Engine.ECS\Engine.ECS.csproj" />
+    <ProjectReference Include="..\Framework.Host\Framework.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Editor\Forms\Dialogs\ErrorDialog.cs" />
+    <Compile Update="Editor\Forms\MainWindow.cs">
+      <SubType>Form</SubType>
+    </Compile>
+  </ItemGroup>
+
+</Project>

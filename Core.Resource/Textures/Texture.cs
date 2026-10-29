@@ -52,9 +52,10 @@
         }
     }
 
-    public class Texture(string key, TextureData data, TextureMetaData metaData) : IResource
+    public class Texture(string key, TextureData data, TextureMetaData metaData, string fullPath = "") : IResource
     {
         public string Key => key;
+        public string FullPath => fullPath;
         public TextureData Data => data;
         public TextureMetaData MetaData => metaData;
     }

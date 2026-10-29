@@ -3,108 +3,101 @@ using Core.Render;
 using Core.Render.Frame;
 using Core.Render.Graph;
 using Engine.Render.Frame.CommandCollectors;
-using Framework.Host.Plugins;
+using Framework.Host.PlaginBuilders;
 using Platform.Render.DirectX11;
 using Platform.Render.DirectX11.Graph.Passes;
 
-namespace Framework.Host.Extensions
+namespace Framework.Host.Extensions;
+
+public static class RenderExtensions
 {
-    public static class RenderExtensions
+    public static IEngineBuilder UseRenderPlugin(this IEngineBuilder builder, Action<RenderPluginBuilder> configure = null)
     {
-        public static IEngineBuilder UseRenderPlugin(this IEngineBuilder builder, Action<RenderPlugin> configure = null)
-        {
-            var plugin = new RenderPlugin();
-            configure?.Invoke(plugin);
-            return builder.AddPlugin(plugin);
-        }
+        var pluginBuilder = new RenderPluginBuilder();
+        configure?.Invoke(pluginBuilder);
+        return builder.AddPluginBuilder(pluginBuilder);
+    }
 
-        public static IEngineBuilder WithDirectX11(this IEngineBuilder builder)
-        {
-            return builder.WithRenderPlugin(plugin => plugin.SetRenderer(new D3D11Render()));
-        }
+    public static IEngineBuilder WithDirectX11(this IEngineBuilder builder)
+    {
+        return builder.WithRenderPluginBuilder(b => b.WithRenderer(new D3D11Render()));
+    }
 
-        public static IEngineBuilder WithRenderer(this IEngineBuilder builder, IRender renderer)
-        {
-            return builder.WithRenderPlugin(plugin => plugin.SetRenderer(renderer));
-        }
+    public static IEngineBuilder WithRenderer(this IEngineBuilder builder, IRender renderer)
+    {
+        return builder.WithRenderPluginBuilder(b => b.WithRenderer(renderer));
+    }
 
-        public static IEngineBuilder WithDefaultRenderGraph(this IEngineBuilder builder)
+    public static IEngineBuilder WithDefaultRenderGraph(this IEngineBuilder builder)
+    {
+        return builder.WithRenderPluginBuilder(b =>
         {
-            return builder.WithRenderPlugin(plugin =>
-            {
-                WithRenderPass(builder, new GeometryPass());
-                WithRenderPass(builder, new BackgroundGradientPass());
-                WithRenderPass(builder, new BackgroundPanoramaPass());
-                WithRenderPass(builder, new AmbientLightPass());
-                WithRenderPass(builder, new PointLightPass());
-                WithRenderPass(builder, new DirectionalLightPass());
-                WithRenderPass(builder, new SpotLightPass());
-                WithRenderPass(builder, new SpotShadowPass());
-                WithRenderPass(builder, new PointShadowPass());
-                WithRenderPass(builder, new DirectionalShadowPass());
-                WithRenderPass(builder, new DebugPass());
-            });
-        }
+            b.WithPass(new BackgroundGradientPass());
+            b.WithPass(new BackgroundPanoramaPass());
+            b.WithPass(new GeometryPass());
+            b.WithPass(new AmbientLightPass());
+            b.WithPass(new PointLightPass());
+            b.WithPass(new DirectionalLightPass());
+            b.WithPass(new SpotLightPass());
+            b.WithPass(new SpotShadowPass());
+            b.WithPass(new PointShadowPass());
+            b.WithPass(new DirectionalShadowPass());
+            b.WithPass(new DebugPass());
+        });
+    }
 
-        public static IEngineBuilder WithRenderPass(this IEngineBuilder builder, IGraphPass pass)
+    public static IEngineBuilder WithRenderPass(this IEngineBuilder builder, IGraphPass pass)
+    {
+        return builder.WithRenderPluginBuilder(b => b.WithPass(pass));
+    }
+
+    public static IEngineBuilder WithDefaultCollectors(this IEngineBuilder builder)
+    {
+        return builder.WithRenderPluginBuilder(b =>
         {
-            return builder.WithRenderPlugin(plugin =>
-            {
-                plugin.AddPass(pass);
-            });
-        }
+            b.WithCollector(new GeometryCollector());
+            b.WithCollector(new CameraCollector());
+            b.WithCollector(new BackgroundGradientCollector());
+            b.WithCollector(new BackgroundPanoramaCollector());
+            b.WithCollector(new PointLightCollector());
+            b.WithCollector(new SpotLightCollector());
+            b.WithCollector(new AmbientLightCollector());
+            b.WithCollector(new DirectionalLightCollector());
+            b.WithCollector(new ShadowCasterCollector());
+            b.WithCollector(new DebugCollector());
+        });
+    }
 
-        public static IEngineBuilder WithDefaultCollectors(this IEngineBuilder builder)
+    public static IEngineBuilder WithCommandCollector(this IEngineBuilder builder, IFrameCommandCollector collector)
+    {
+        return builder.WithRenderPluginBuilder(b => b.WithCollector(collector));
+    }
+
+    public static IEngineBuilder WithShaderCachePath(this IEngineBuilder builder, string path)
+    {
+        return builder.WithRenderPluginBuilder(b => b.WithShaderCachePath(path));
+    }
+
+    public static IEngineBuilder WithWindow(this IEngineBuilder builder, nint handle, int width, int height)
+    {
+        return builder.WithRenderPluginBuilder(b =>
         {
-            return builder.WithRenderPlugin(plugin =>
-            {
-                WithCommandCollector(builder, new GeometryCollector());
-                WithCommandCollector(builder, new BackgroundGradientCollector());
-                WithCommandCollector(builder, new BackgroundPanoramaCollector());
-                WithCommandCollector(builder, new PointLightCollector());
-                WithCommandCollector(builder, new SpotLightCollector());
-                WithCommandCollector(builder, new AmbientLightCollector());
-                WithCommandCollector(builder, new DirectionalLightCollector());
-                WithCommandCollector(builder, new ShadowCasterCollector());
-                WithCommandCollector(builder, new DebugCollector());
-            });
-        }
+            b.WithWindowHandle(handle);
+            b.WithWindowSize(width, height);
+        });
+    }
 
-        public static IEngineBuilder WithCommandCollector(this IEngineBuilder builder, IFrameCommandCollector collector)
-        {
-            return builder.WithRenderPlugin(plugin =>
-            {
-                plugin.AddCollector(collector);
-            });
-        }
+    public static IEngineBuilder WithVSync(this IEngineBuilder builder, bool enabled)
+    {
+        return builder.WithRenderPluginBuilder(b => b.WithVSync(enabled));
+    }
 
-        public static IEngineBuilder WithShaderCachePath(this IEngineBuilder builder, string path)
-        {
-            return builder.WithRenderPlugin(plugin => plugin.SetShaderCachePath(path));
-        }
+    private static IEngineBuilder WithRenderPluginBuilder(this IEngineBuilder builder, Action<RenderPluginBuilder> configure)
+    {
+        if (!builder.TryGetPluginBuilder(out RenderPluginBuilder pluginBuilder))
+            throw new InvalidOperationException("RenderPluginBuilder не добавлен");
 
-        public static IEngineBuilder WithWindow(this IEngineBuilder builder, nint handle, int width, int height)
-        {
-            return builder.WithRenderPlugin(plugin =>
-            {
-                plugin.SetWindowHandle(handle);
-                plugin.SetWindowSize(width, height);
-            });
-        }
-
-        public static IEngineBuilder WithVSync(this IEngineBuilder builder, bool enabled)
-        {
-            return builder.WithRenderPlugin(plugin => plugin.SetVSync(enabled));
-        }
-
-        private static IEngineBuilder WithRenderPlugin(this IEngineBuilder builder, Action<RenderPlugin> configure)
-        {
-            if (!builder.TryGetPlugin(out RenderPlugin plugin))
-                throw new InvalidOperationException(
-                    "RenderPlugin не добавлен");
-
-            configure(plugin);
-            return builder;
-        }
+        configure(pluginBuilder);
+        return builder;
     }
 }

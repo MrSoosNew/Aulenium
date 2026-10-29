@@ -1,6 +1,5 @@
-﻿using Core.ECS.Components;
-using Core.ECS.Entities;
-using Core.ECS.Systems;
+﻿using Core.Content.ECS.Components;
+using Core.ECS;
 using Core.Math.Matrix;
 using Core.Math.Utilities;
 using Core.Math.Vectors;

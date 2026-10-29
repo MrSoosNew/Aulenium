@@ -40,15 +40,17 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
         public void Execute(GraphContext context, FrameStorage frameStorage)
         {
+            var renderer = context.Renderer;
+
             var commands = frameStorage.GetQueue<DebugCommand>().GetCommands();
             if (commands.IsEmpty)
                 return;
 
-            var renderer = context.Renderer;
-
-            var camera = renderer.FrameContext.ActiveCamera;
-            if (camera == null)
+            var cameras = frameStorage.GetQueue<CameraCommand>().GetCommands();
+            if (cameras.IsEmpty)
                 return;
+
+            var camera = cameras[0];
 
             var albedoTex = context.GetTexture(albedoHandle);
             var normalTex = context.GetTexture(normalHandle);
@@ -58,13 +60,12 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
             renderer.SetRasterizerState(DefaultRenderState.CullNone);
             renderer.SetColorTargetOnly(mainTarget);
-            renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
 
             foreach (var command in commands)
             {
                 var shader = command.Shader;
 
-                var constants = GetDebugConstants(command);
+                var constants = GetDebugConstants(command, camera);
 
                 shader.SetConstants(constants);
                 shader.SetTexture(0, albedoTex);
@@ -77,13 +78,13 @@ namespace Platform.Render.DirectX11.Graph.Passes
             }
         }
 
-        private static DebugConstants GetDebugConstants(DebugCommand command)
+        private static DebugConstants GetDebugConstants(DebugCommand debug, CameraCommand camera)
         {
             return new DebugConstants
             {
-                DebugMode = MapDebugMode(command.Mode),
-                NearPlane = command.NearPlane,
-                FarPlane = command.FarPlane
+                DebugMode = MapDebugMode(debug.Mode),
+                NearPlane = camera.NearPlane,
+                FarPlane = camera.FarPlane
             };
         }
 

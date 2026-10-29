@@ -45,9 +45,11 @@ namespace Platform.Render.DirectX11.Graph.Passes
 
             var renderer = context.Renderer;
 
-            var camera = renderer.FrameContext.ActiveCamera;
-            if (camera == null)
+            var cameras = frameStorage.GetQueue<CameraCommand>().GetCommands();
+            if (cameras.IsEmpty)
                 return;
+
+            var camera = cameras[0];
 
             var depthTarget = context.GetTexture(depthHandle);
             var mainTarget = context.GetTexture(mainTargetHandle);
@@ -56,7 +58,6 @@ namespace Platform.Render.DirectX11.Graph.Passes
             renderer.SetDepthStencilState(DefaultRenderState.DepthReadLessEqual);
 
             renderer.SetColorAndDepthTarget(mainTarget, depthTarget);
-            renderer.SetViewport(0, 0, mainTarget.Width, mainTarget.Height);
 
             var viewWithoutTranslation = GetViewWithoutTranslation(camera.ViewMatrix);
 

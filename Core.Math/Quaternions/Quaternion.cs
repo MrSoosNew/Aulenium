@@ -1,11 +1,14 @@
 ﻿using Core.Math.Matrix;
 using Core.Math.Utilities;
 using Core.Math.Vectors;
+using System.Globalization;
 
 namespace Core.Math.Quaternions
 {
-    public readonly record struct Quaternion
+    public readonly record struct Quaternion : IParsable<Quaternion>, IFormattable
     {
+        private static readonly char[] separator = [',', ' ', '\t', '\n', '\r'];
+
         public readonly float X;
         public readonly float Y;
         public readonly float Z;
@@ -70,15 +73,14 @@ namespace Core.Math.Quaternions
         }
 
         public Vector3 Forward => RotateVector(new Vector3(0, 0, 1));
-
+        public Vector3 Backward => RotateVector(new Vector3(0, 0, -1));
         public Vector3 Right => RotateVector(new Vector3(1, 0, 0));
-
+        public Vector3 Left => RotateVector(new Vector3(-1, 0, 0));
         public Vector3 Up => RotateVector(new Vector3(0, 1, 0));
+        public Vector3 Down => RotateVector(new Vector3(0, -1, 0));
 
         public static Quaternion Zero => new(0, 0, 0, 0);
-
         public static Quaternion One => new(1, 1, 1, 1);
-
         public static Quaternion Identity => new(0, 0, 0, 1);
 
         public static Quaternion Lerp(Quaternion a, Quaternion b, float t)
@@ -217,6 +219,72 @@ namespace Core.Math.Quaternions
             return new(q.X * inv, q.Y * inv, q.Z * inv, q.W * inv);
         }
 
-        public override string ToString() => $"({X}, {Y}, {Z}, {W})";
+        // IFormattable
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            formatProvider ??= CultureInfo.InvariantCulture;
+            return $"X: {X.ToString(format, formatProvider)}, " +
+                   $"Y: {Y.ToString(format, formatProvider)}, " +
+                   $"Z: {Z.ToString(format, formatProvider)}, " +
+                   $"W: {W.ToString(format, formatProvider)}";
+        }
+
+        public override string ToString() => ToString(null, CultureInfo.InvariantCulture);
+
+        // IParseable<Quaternion>
+        public static Quaternion Parse(string s, IFormatProvider? provider)
+        {
+            if (TryParse(s, provider, out var result))
+                return result;
+            throw new FormatException($"Cannot parse '{s}' as Quaternion");
+        }
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out Quaternion result)
+        {
+            result = Identity;
+
+            if (string.IsNullOrWhiteSpace(s))
+                return false;
+
+            provider ??= CultureInfo.InvariantCulture;
+
+            try
+            {
+                var parts = s.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 4)
+                    return false;
+
+                float x = 0, y = 0, z = 0, w = 1;
+
+                foreach (var part in parts)
+                {
+                    var kv = part.Split(':');
+                    if (kv.Length != 2)
+                        return false;
+
+                    var key = kv[0].Trim().ToUpperInvariant();
+                    var value = kv[1].Trim();
+
+                    if (!float.TryParse(value, NumberStyles.Float, provider, out var floatValue))
+                        return false;
+
+                    switch (key)
+                    {
+                        case "X": x = floatValue; break;
+                        case "Y": y = floatValue; break;
+                        case "Z": z = floatValue; break;
+                        case "W": w = floatValue; break;
+                        default: return false;
+                    }
+                }
+
+                result = new Quaternion(x, y, z, w);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }

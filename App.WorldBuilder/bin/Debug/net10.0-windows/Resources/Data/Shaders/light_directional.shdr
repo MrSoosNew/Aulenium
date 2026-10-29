@@ -1,0 +1,4 @@
+﻿{
+    "ShaderKey": "light_directional.hlsl",
+    "EntryPoints": { "Pixel" : "PS_Main", "Vertex" : "VS_Main" }
+}

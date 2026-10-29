@@ -8,8 +8,18 @@
         public const float PIOver2 = PI / 2f;
         public const float PIOver4 = PI / 4f;
         public const float PIOver8 = PI / 8f;
+
         public const float DegToRad = 0.0174532924f;
-        public const float RadToDeg = 57.2957795f;
+        private const float RadToDeg = 57.2957795f;
+
+        public static float DegreesToRadians(float degrees)
+        {
+            return degrees * DegToRad;
+        }
+        public static float RadiansToDegrees(float radians)
+        {
+            return radians * RadToDeg;
+        }
 
         public static float Min(float a, float b) => a < b ? a : b;
         public static int Min(int a, int b) => a < b ? a : b;

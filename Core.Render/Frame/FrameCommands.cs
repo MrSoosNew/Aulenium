@@ -156,20 +156,41 @@ namespace Core.Render.Frame
         }
     }
 
+    public readonly record struct CameraCommand : IFrameCommand
+    {
+        public readonly Matrix4x4 ViewMatrix;
+        public readonly Matrix4x4 ProjectionMatrix;
+        public readonly Matrix4x4 ViewProjectionMatrix;
+        public readonly Vector3 Position;
+        public readonly float NearPlane;
+        public readonly float FarPlane;
+
+        public CameraCommand(
+            Matrix4x4 viewMatrix,
+            Matrix4x4 projectionMatrix,
+            Vector3 position,
+            float nearPlane,
+            float farPlane)
+        {
+            ViewMatrix = viewMatrix;
+            ProjectionMatrix = projectionMatrix;
+            ViewProjectionMatrix = viewMatrix * projectionMatrix;
+            Position = position;
+            NearPlane = nearPlane;
+            FarPlane = farPlane;
+        }
+    }
+
     public readonly record struct DebugCommand : IFrameCommand
     {
         public readonly IBuffer VertexBuffer;
         public readonly IShaderProgram Shader;
-        public readonly float NearPlane;
-        public readonly float FarPlane;
         public readonly DebugMode Mode;
 
-        public DebugCommand(IBuffer vertexBuffer, IShaderProgram shader, float nearPlane, float farPlane, DebugMode mode)
+        public DebugCommand(IBuffer vertexBuffer, IShaderProgram shader, DebugMode mode)
         {
             VertexBuffer = vertexBuffer;
             Shader = shader;
-            NearPlane = nearPlane;
-            FarPlane = farPlane;
             Mode = mode;
         }
     }

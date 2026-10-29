@@ -39,9 +39,10 @@ namespace Core.Resource.Geometries
         }
     }
 
-    public class Mesh(string key, MeshData data, MeshMetaData metaData) : IResource
+    public class Mesh(string key, MeshData data, MeshMetaData metaData, string fullPath = "") : IResource
     {
         public string Key => key;
+        public string FullPath => fullPath;
         public MeshData Data => data;
         public MeshMetaData MetaData => metaData;
     }

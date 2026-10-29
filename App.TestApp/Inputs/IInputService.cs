@@ -12,7 +12,6 @@ namespace App.TestApp.Inputs
         bool IsKeyDown(EngineKey key);
         bool IsKeyPressed(EngineKey key);
         bool IsKeyReleased(EngineKey key);
-        Vector3 GetMovementDirection();
         Vector2 GetMouseDelta();
         float GetScrollDelta();
     }
